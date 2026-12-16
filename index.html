@@ -462,6 +462,7 @@ async function cargar(p){
   else if(p==='ajustes'){const c=await dbGet('config','?limit=1');setCfg(c);}
   else if(p==='aliados'){const[al,inv]=await Promise.all([api('GET','aliados','','?order=bodega,nombre,talla',true),dbGet('inventario','?select=nombre,genero,foto_url&order=nombre')]);S.aliados=al;S.invRefs=inv||[];}
   else if(p==='catalogo'){const[inv,al]=await Promise.all([dbGet('inventario','?cant=gt.0&select=nombre,talla,cant'),api('GET','aliados','','?activo=eq.true&select=nombre,talla,confirmado,activo',true)]);S.inventario=inv||[];S.aliados=al||[];}
+  else if(p==='consulta'){const[inv,al]=await Promise.all([dbGet('inventario','?order=nombre,talla'),api('GET','aliados','','?activo=eq.true&order=nombre,talla',true)]);S.inventario=inv||[];S.aliados=al||[];}
   if(p==='dashboard'||p==='tareas')S.tareas=await tareasGet();
 }
 
@@ -521,6 +522,7 @@ const MAIN_PAGES=[
   {id:'inventario',icon:'ti-stack-2',label:'Inventario'},
 ];
 const MORE_PAGES=[
+  {id:'consulta',icon:'ti-photo-search',label:'Consultar talla'},
   {id:'catalogo',icon:'ti-book',label:'Catálogo'},
   {id:'tareas',icon:'ti-checklist',label:'Tareas'},
   {id:'caja',icon:'ti-report-money',label:'Caja'},
@@ -537,7 +539,7 @@ const MORE_PAGES=[
 function renderApp(){
   const ALL_PAGES=[...MAIN_PAGES,...MORE_PAGES,...(isAdmin()?[{id:'ajustes',icon:'ti-settings',label:'Ajustes'}]:[])];
   const SECTIONS=[
-    {label:'OPERACIONES',pages:['dashboard','vender','pedidos','catalogo','tareas']},
+    {label:'OPERACIONES',pages:['dashboard','vender','consulta','pedidos','catalogo','tareas']},
     {label:'GESTIÓN',pages:['inventario','aliados','caja','finanzas','socios']},
     {label:'MÁS',pages:['creditos','pedidos-proveedor','nomina','cierres','comisiones','empaques']},
     ...(isAdmin()?[{label:'ADMIN',pages:['ajustes']}]:[]),
@@ -583,7 +585,7 @@ function toggleMore(){
 }
 
 function renderPage(){
-  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes,aliados:pgAliados,catalogo:pgCatalogo};
+  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes,aliados:pgAliados,catalogo:pgCatalogo,consulta:pgConsulta};
   return pages[S.page]?pages[S.page]():`<div class="card">Página no encontrada</div>`;
 }
 
@@ -1637,6 +1639,154 @@ async function delCredito(id){
   await dbDel('creditos',`?id=eq.${id}`);toast('Eliminado');goTo('creditos');
 }
 
+/* ══ CONSULTAR TALLA ══
+   El cliente pregunta "¿qué tienen en talla 43?": se ven todos los zapatos disponibles con foto
+   (los de la tienda y los de bodegas aliadas) y se pueden:
+   · enviar por WhatsApp (en el celular van las fotos; en el computador, la lista con el link del catálogo)
+   · mostrar en pantalla al cliente que está en la tienda (con la opción de ver solo lo que NO está en la tienda) */
+const CQ={talla:null,gen:'',precios:true,quitar:new Set()};
+function fotoRef(nombre){return(S.inventario.find(r=>r.nombre===nombre&&r.foto_url)||(S.aliados||[]).find(a=>a.nombre===nombre&&a.foto_url)||{}).foto_url||null;}
+function consultaItems(){
+  const own=S.inventario.filter(r=>(r.cant||0)>0).map(r=>({k:'i'+r.id,nombre:r.nombre,talla:Number(r.talla),genero:r.genero||'MIXTO',precio:r.precio||0,foto:r.foto_url||fotoRef(r.nombre),tienda:true,cant:r.cant}));
+  const propio=(n,t)=>own.some(o=>o.nombre===n&&o.talla===Number(t));
+  const al=(S.aliados||[]).filter(a=>aliadoVigente(a)&&!propio(a.nombre,a.talla)).map(a=>({k:'a'+a.id,nombre:a.nombre,talla:Number(a.talla),genero:a.genero||'MIXTO',precio:a.precio||0,foto:a.foto_url||fotoRef(a.nombre),tienda:false,bodega:a.bodega}));
+  return[...own,...al];
+}
+const enTalla=()=>consultaItems().filter(x=>x.talla===CQ.talla&&(!CQ.gen||x.genero===CQ.gen)).sort((a,b)=>(b.tienda-a.tienda)||a.nombre.localeCompare(b.nombre));
+const selConsulta=()=>enTalla().filter(x=>!CQ.quitar.has(x.k));
+// En las fotos y mensajes para clientes, los de bodegas aliadas nunca llevan precio
+const precioCliente=x=>CQ.precios&&x.tienda&&x.precio?fmt(x.precio):'';
+function pgConsulta(){
+  const items=consultaItems();
+  const tallas=[...new Set(items.map(x=>x.talla))].sort((a,b)=>a-b);
+  if(CQ.talla!=null&&!tallas.includes(CQ.talla))CQ.talla=null;
+  const lista=CQ.talla!=null?enTalla():[];
+  const sel=lista.filter(x=>!CQ.quitar.has(x.k));
+  const nBod=sel.filter(x=>!x.tienda).length;
+  return`<div class="ph"><h2 class="pt"><i class="ti ti-photo-search" style="color:var(--red)"></i> Consultar talla</h2></div>
+  <div class="card"><div class="ct">¿Qué talla busca el cliente?</div>
+    <div class="tb-wrap">${tallas.length?tallas.map(t=>`<button class="tb ${CQ.talla===t?'ac':''}" onclick="cqTalla(${t})">T${t} <span style="font-size:11px;opacity:.7">${items.filter(x=>x.talla===t).length}</span></button>`).join(''):'<span style="color:#bbb;font-size:13px">No hay zapatos disponibles</span>'}</div>
+    ${CQ.talla!=null?`<div class="tb-wrap" style="margin-top:10px">${['','DAMA','CABALLERO','MIXTO'].map(g=>`<button class="tb ${CQ.gen===g?'ac':''}" style="font-size:12px;padding:6px 12px" onclick="cqGen('${g}')">${g||'TODOS'}</button>`).join('')}</div>`:''}
+  </div>
+  ${CQ.talla!=null?`
+  <div class="card" style="border:2px solid #25D366">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
+      <div style="flex:1 1 180px"><label style="display:block;font-size:11px;color:#aaa;font-weight:600;margin-bottom:4px">CELULAR DEL CLIENTE (OPCIONAL)</label><input id="cq-tel" type="tel" placeholder="3XX XXX XXXX" value="${esc(CQ.tel||'')}" oninput="CQ.tel=this.value"/></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;padding-bottom:10px"><input type="checkbox" style="width:auto" ${CQ.precios?'checked':''} onchange="CQ.precios=this.checked"> Precios (solo tienda)</label>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+      <button class="btn btn-wa" onclick="enviarConsulta()" ${sel.length?'':'disabled'}><i class="ti ti-brand-whatsapp"></i> Enviar ${sel.length} por WhatsApp</button>
+      <button class="btn btn-b" onclick="verConsulta(false)" ${sel.length?'':'disabled'}><i class="ti ti-device-mobile"></i> Mostrar en el cel</button>
+      <button class="btn" onclick="verConsulta(true)" ${nBod?'':'disabled'} style="color:#E65100;border-color:#FFB74D"><i class="ti ti-building-store"></i> Solo lo que no está en tienda (${nBod})</button>
+      <button class="btn" onclick="descargarConsulta()" ${sel.length?'':'disabled'}><i class="ti ti-download"></i> Descargar fotos</button>
+    </div>
+    <div style="font-size:11px;color:#aaa;margin-top:8px">Toca una foto para quitarla o volver a incluirla. En el celular, WhatsApp recibe las fotos; en el computador se envía la lista con el link del catálogo en esa talla.</div>
+  </div>
+  <div class="zg" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${lista.map(x=>{const off=CQ.quitar.has(x.k);return`
+    <div class="zc ${off?'':'sel'}" onclick="cqTog('${x.k}')" style="padding:.5rem;${off?'opacity:.4':''};${x.tienda?'':'border-style:dashed'}">
+      ${x.foto?`<img src="${esc(x.foto)}" alt="" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#F5F5F5">`:`<div style="width:100%;aspect-ratio:1;border-radius:8px;background:#F2F2F2;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:11px">SIN FOTO</div>`}
+      <div style="font-weight:600;font-size:13px;margin-top:6px">${esc(x.nombre)}</div>
+      <div style="font-size:11px;color:#888">${esc(x.genero)} · ${x.tienda?`<span style="color:#1F5014">En tienda (${x.cant})</span>`:`<span style="color:#E65100">${esc(x.bodega)}</span>`}</div>
+      <div style="font-size:13px;font-weight:600;color:var(--red)">${x.precio?fmt(x.precio):''}</div>
+    </div>`;}).join('')||'<div style="color:#bbb;font-size:13px">Nada en esa talla y género</div>'}</div>`:''}`;
+}
+function cqTalla(t){CQ.talla=t;CQ.quitar.clear();document.getElementById('mc').innerHTML=renderPage();}
+function cqGen(g){CQ.gen=g;CQ.quitar.clear();document.getElementById('mc').innerHTML=renderPage();}
+function cqTog(k){CQ.quitar.has(k)?CQ.quitar.delete(k):CQ.quitar.add(k);document.getElementById('mc').innerHTML=renderPage();}
+const cargarImg=src=>new Promise(ok=>{if(!src)return ok(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src;});
+// El logo trae mucho borde transparente: se recorta una vez para que se vea grande en las fichas
+let _logoR=null;
+async function logoRecortado(){
+  if(_logoR)return _logoR;
+  const img=await cargarImg('data:image/png;base64,'+LOGO_B64);if(!img)return null;
+  const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const c=cv.getContext('2d');c.drawImage(img,0,0);
+  const d=c.getImageData(0,0,cv.width,cv.height).data;let x0=cv.width,y0=cv.height,x1=-1,y1=-1;
+  for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++)if(d[(y*cv.width+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0)return img;
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(cv,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  return _logoR=o;
+}
+// Ficha para el cliente: foto + referencia + talla (+ precio solo si es de la tienda) + logo
+async function fichaImg(x){
+  const W=1080,H=1350,band=270;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  const img=await cargarImg(x.foto);
+  if(img){const s=Math.min(W/img.width,(H-band)/img.height);const w=img.width*s,h=img.height*s;c.drawImage(img,(W-w)/2,(H-band-h)/2,w,h);}
+  else{c.fillStyle='#bbb';c.font='600 48px sans-serif';c.textAlign='center';c.fillText('FOTO PRÓXIMAMENTE',W/2,(H-band)/2);c.textAlign='left';}
+  c.fillStyle='#111';c.fillRect(0,H-band,W,band);
+  c.fillStyle='#fff';c.font='700 72px sans-serif';c.fillText(x.nombre.slice(0,22),56,H-band+100,W-112);
+  c.font='500 46px sans-serif';c.fillStyle='#ddd';c.fillText(`Talla ${x.talla}${x.genero&&x.genero!=='MIXTO'?' · '+x.genero:''}`,56,H-band+170);
+  const p=precioCliente(x);c.font='700 54px sans-serif';c.fillStyle=p?'#fff':'#25D366';c.fillText(p||'Disponible',56,H-band+235);
+  const logo=await logoRecortado();
+  if(logo){const lw=Math.min(340,logo.width*150/logo.height),lh=logo.height*lw/logo.width;c.drawImage(logo,W-lw-56,H-band+(band-lh)/2,lw,lh);}
+  try{
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));
+    if(!blob)return null;
+    const slug=x.nombre.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    return new File([blob],`south-tennis-${slug}-t${x.talla}.jpg`,{type:'image/jpeg'});
+  }catch(e){return null;}   // foto de otro sitio que no deja copiarla
+}
+function textoConsulta(sel){
+  const link=new URL(`catalogo.html?t=${CQ.talla}`,location.href).href;
+  const lineas=sel.map(x=>`• ${x.nombre}${x.genero!=='MIXTO'?' ('+x.genero.toLowerCase()+')':''}${precioCliente(x)?' — '+precioCliente(x):''}`);
+  return`Hola 👋 En talla ${CQ.talla} tenemos disponibles:\n\n${lineas.join('\n')}\n\nMira las fotos y separa el tuyo aquí:\n${link}\n\nSouth Tennis`;
+}
+async function enviarConsulta(){return conBloqueo('cq',async()=>{
+  const sel=selConsulta();if(!sel.length)return;
+  const texto=textoConsulta(sel);
+  // celular: las fotos van directo a WhatsApp
+  if(navigator.canShare&&navigator.share){
+    toast('Preparando fotos...');
+    const files=(await Promise.all(sel.slice(0,30).map(fichaImg))).filter(Boolean);
+    if(files.length&&navigator.canShare({files})){
+      try{await navigator.share({files,text:texto});return;}
+      catch(e){if(e.name==='AbortError')return;}
+    }
+  }
+  // computador (o sin fotos): la lista con el link del catálogo en esa talla
+  const tel=String(CQ.tel||'').replace(/\D/g,'');
+  const num=tel.length===10?'57'+tel:tel;
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(texto)}`,'_blank','noopener');
+});}
+async function descargarConsulta(){return conBloqueo('cqd',async()=>{
+  const sel=selConsulta();if(!sel.length)return;
+  toast('Preparando fotos...');
+  let n=0;
+  for(const x of sel){const f=await fichaImg(x);if(!f)continue;n++;const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,250));}
+  toast(n?`${n} foto(s) descargadas`:'No se pudieron generar las fotos',!!n);
+});}
+// Visor a pantalla completa para mostrarle al cliente en la tienda (desliza o usa las flechas)
+function verConsulta(soloBodega){
+  const sel=selConsulta().filter(x=>!soloBodega||!x.tienda);if(!sel.length)return;
+  let i=0;
+  const bg=document.createElement('div');
+  bg.style.cssText='position:fixed;inset:0;background:#000;z-index:10001;display:flex;flex-direction:column;color:#fff;user-select:none';
+  const pintar=()=>{const x=sel[i];const p=precioCliente(x);
+    bg.innerHTML=`<div style="display:flex;align-items:center;padding:10px 14px;gap:10px">
+      <span style="font-size:13px;color:#aaa">${i+1} / ${sel.length} · Talla ${CQ.talla}</span>
+      <button data-x style="margin-left:auto;background:none;border:none;color:#fff;font-size:30px;line-height:1;cursor:pointer" aria-label="Cerrar">×</button></div>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0">
+        ${x.foto?`<img src="${esc(x.foto)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain">`:'<div style="color:#666">FOTO PRÓXIMAMENTE</div>'}
+        ${sel.length>1?`<button data-p style="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);border:none;color:#fff;font-size:34px;width:48px;height:64px;border-radius:10px;cursor:pointer" aria-label="Anterior">‹</button>
+        <button data-n style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);border:none;color:#fff;font-size:34px;width:48px;height:64px;border-radius:10px;cursor:pointer" aria-label="Siguiente">›</button>`:''}
+      </div>
+      <div style="padding:14px 18px calc(18px + env(safe-area-inset-bottom));text-align:center">
+        <div style="font-size:24px;font-weight:700">${esc(x.nombre)}</div>
+        <div style="font-size:14px;color:#aaa;margin-top:2px">Talla ${x.talla}${x.genero!=='MIXTO'?' · '+esc(x.genero):''}</div>
+        <div style="font-size:20px;font-weight:700;margin-top:6px;color:${p?'#fff':'#25D366'}">${p||'Disponible'}</div>
+      </div>`;};
+  const mover=d=>{i=(i+d+sel.length)%sel.length;pintar();};
+  const cerrar=()=>{bg.remove();document.removeEventListener('keydown',tecla);};
+  const tecla=e=>{if(e.key==='Escape')cerrar();else if(e.key==='ArrowRight')mover(1);else if(e.key==='ArrowLeft')mover(-1);};
+  bg.addEventListener('click',e=>{if(e.target.closest('[data-x]'))cerrar();else if(e.target.closest('[data-n]'))mover(1);else if(e.target.closest('[data-p]'))mover(-1);});
+  let x0=null;
+  bg.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+  bg.addEventListener('touchend',e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)mover(d<0?1:-1);x0=null;});
+  document.addEventListener('keydown',tecla);
+  pintar();document.body.appendChild(bg);
+}
+
 /* ══ CATÁLOGO ══
    El mismo catálogo que ven los clientes (catalogo.html), con su link para compartir. */
 const linkCatalogo=()=>new URL('catalogo.html',location.href).href;
@@ -1647,7 +1797,8 @@ function pgCatalogo(){
   const link=linkCatalogo();
   const msg=`Hola 👋 Este es el catálogo de South Tennis con las tallas disponibles. Toca la talla que quieras y nos llega tu pedido por WhatsApp:\n${link}`;
   return`<div class="ph"><h2 class="pt"><i class="ti ti-book" style="color:var(--red)"></i> Catálogo</h2>
-    <a class="btn btn-sm" style="margin-left:auto" href="${esc(link)}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i> Abrir</a>
+    <button class="btn btn-r btn-sm" style="margin-left:auto" onclick="goTo('consulta')"><i class="ti ti-photo-search"></i> Consultar talla</button>
+    <a class="btn btn-sm" href="${esc(link)}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i> Abrir</a>
     <button class="btn btn-sm" onclick="navigator.clipboard?.writeText(linkCatalogo()).then(()=>toast('Link copiado'),()=>toast('No se pudo copiar',false))"><i class="ti ti-link"></i> Copiar link</button>
     <a class="btn btn-sm btn-wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> Compartir</a>
   </div>

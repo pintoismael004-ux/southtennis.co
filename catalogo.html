@@ -510,6 +510,8 @@ document.querySelectorAll('.chip[data-g]').forEach(b=>b.addEventListener('click'
   render(true);
 }));
 $('find').addEventListener('input',e=>{q=e.target.value;render(true)});
+// link directo a una talla desde el sistema (Consultar talla): catalogo.html?t=43
+{const t=new URLSearchParams(location.search).get('t');if(t&&/^\d+(\.\d)?$/.test(t)){q=t;$('find').value=t;}}
 
 /* ── pedido ── */
 let toastT;
