@@ -1701,6 +1701,7 @@ function pgAliados(){
   if(S.aliados==null)return`<div class="ph"><h2 class="pt"><i class="ti ti-building-store" style="color:var(--red)"></i> Bodegas aliadas</h2></div>
     <div class="card" style="background:#FFF8E1;border-color:#FFE082;font-size:13px;color:#8D6E00">⚠ Falta activar esta sección: ejecuta <b>supabase/aliados.sql</b> en Supabase → SQL Editor y recarga.</div>`;
   const al=S.aliados;
+  if(lote.length)setTimeout(alLoteRender,0);   // conserva las fotos elegidas si la página se vuelve a dibujar
   const bodegas=[...new Set(al.map(a=>a.bodega))].sort();
   const refs=[...new Set([...al.map(a=>a.nombre),...(S.invRefs||[]).map(r=>r.nombre)])].sort();
   S._bod=bodegas;S._refs=[];
@@ -1725,6 +1726,18 @@ function pgAliados(){
     </div>
     <div class="frow"><label>Foto (opcional si la referencia ya tiene)</label><input id="al-f" type="file" accept="image/*"/></div>
     <button class="btn btn-r" onclick="saveAliado()"><i class="ti ti-plus"></i> Guardar en catálogo</button>
+  </div>
+  <div class="card" style="border:2px solid #0C447C"><div class="ct" style="color:#0C447C">Carga masiva — varias fotos de una vez</div>
+    <div style="font-size:12px;color:#888;margin-bottom:8px">Ej: todas las fotos de talla 43 que te mandó una bodega. Elige las fotos (en el celular, desde la galería puedes marcar varias), escribe debajo de cada una la referencia y el costo, y guarda todo.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+      <div class="frow"><label>Bodega</label><input id="lt-bod" list="al-bods" placeholder="Ej: BODEGA CENTRO"/></div>
+      <div class="frow"><label>Talla(s) de todas</label><input id="lt-t" placeholder="43"/></div>
+      <div class="frow"><label>Género por defecto</label><select id="lt-g"><option>MIXTO</option><option>DAMA</option><option>CABALLERO</option></select></div>
+      <div class="frow"><label>Costo por defecto</label><input id="lt-c" type="number" placeholder="Opcional"/></div>
+    </div>
+    <label class="btn btn-b" style="cursor:pointer"><i class="ti ti-photo-plus"></i> Elegir fotos
+      <input type="file" accept="image/*" multiple style="display:none" onchange="alLoteFotos(this)"></label>
+    <div id="lote"></div>
   </div>
   ${venc.length?`<div class="card" style="background:#FFF3E0;border-color:#FFB74D;font-size:13px;color:#E65100">⚠ ${venc.length} talla(s) llevan más de ${DIAS_ALIADO} días sin confirmar y <b>ya no salen en el catálogo</b>. Pregúntale a la bodega y toca <b>Confirmar</b>.</div>`:''}
   ${bodegas.length?bodegas.map((b,bi)=>{
@@ -1779,19 +1792,77 @@ async function saveAliado(){return conBloqueo('ali',async()=>{
   let foto_url=null;
   const file=document.getElementById('al-f')?.files?.[0];
   if(file){toast('Subiendo foto...');foto_url=await subirFotoAli(file,nombre);if(!foto_url){toast('No se pudo subir la foto. Se guarda sin foto',false);}}
+  if(!await upsertAliado({bodega,nombre,genero,costo,precio,tallas,foto_url}))return;
+  toast(`${nombre} guardado ✓ ${tallas.length} talla(s) en el catálogo`);goTo('aliados');
+});}
+// Crea o actualiza una referencia de una bodega en esas tallas (sin duplicar). Devuelve true si se guardó.
+async function upsertAliado({bodega,nombre,genero,costo,precio,tallas,foto_url}){
   if(!foto_url)foto_url=(S.aliados||[]).find(a=>a.nombre===nombre&&a.foto_url)?.foto_url||(S.invRefs||[]).find(r=>r.nombre===nombre&&r.foto_url)?.foto_url||null;
-  const hoyI=isoLocal();
   const ya=(S.aliados||[]).filter(a=>a.bodega===bodega&&a.nombre===nombre);
   const upd=ya.filter(a=>tallas.includes(Number(a.talla)));
   const nuevas=tallas.filter(t=>!ya.some(a=>Number(a.talla)===t));
-  const cambios={genero,costo,precio,activo:true,confirmado:hoyI,...(foto_url?{foto_url}:{})};
+  const cambios={genero,costo,precio,activo:true,confirmado:isoLocal(),...(foto_url?{foto_url}:{})};
   const r1=upd.length?await dbPatch('aliados',cambios,`?id=in.(${upd.map(a=>a.id).join(',')})`):[];
   const r2=nuevas.length?await dbPost('aliados',nuevas.map(t=>({nombre,talla:t,bodega,...cambios}))):[];
-  if(!r1||!r2)return;
+  if(!r1||!r2)return false;
   // la misma referencia en las demás tallas de esa bodega toma el nuevo costo y precio
   const otras=ya.filter(a=>!tallas.includes(Number(a.talla)));
-  if(otras.length)await dbPatch('aliados',{costo,precio,genero,...(foto_url?{foto_url}:{})},`?id=in.(${otras.map(a=>a.id).join(',')})`);
-  toast(`${nombre} guardado ✓ ${tallas.length} talla(s) en el catálogo`);goTo('aliados');
+  const r3=otras.length?await dbPatch('aliados',{costo,precio,genero,...(foto_url?{foto_url}:{})},`?id=in.(${otras.map(a=>a.id).join(',')})`):[];
+  // la lista local queda al día (en una carga masiva puede repetirse la referencia)
+  if(S.aliados)for(const r of[...r1,...r2,...(r3||[])]){const i=S.aliados.findIndex(a=>a.id===r.id);if(i>=0)S.aliados[i]=r;else S.aliados.push(r);}
+  return true;
+}
+
+/* Carga masiva: muchas fotos de una vez (ej. todo lo de talla 43 que mandó una bodega) */
+let lote=[];
+function alLoteFotos(input){
+  const files=[...(input.files||[])].filter(f=>/^image\//.test(f.type));
+  if(!files.length)return;
+  if(lote.length+files.length>60){toast('Máximo 60 fotos por carga',false);return;}
+  const g=val('lt-g')||'MIXTO',c=num(val('lt-c'));
+  lote.push(...files.map(f=>({file:f,url:URL.createObjectURL(f),nombre:'',costo:c||'',genero:g})));
+  input.value='';alLoteRender();
+}
+function alLoteRender(){
+  const box=document.getElementById('lote');if(!box)return;
+  if(!lote.length){box.innerHTML='';return;}
+  const refs=document.getElementById('al-refs')?'list="al-refs"':'';
+  box.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:10px 0">
+    ${lote.map((x,i)=>`<div style="border:1px solid var(--border);border-radius:10px;padding:8px;background:#fff">
+      <div style="position:relative"><img src="${x.url}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px" alt="">
+        <button class="btn btn-sm" onclick="alLoteQuitar(${i})" style="position:absolute;top:4px;right:4px;padding:2px 7px;min-height:26px;background:#fff" title="Quitar"><i class="ti ti-x"></i></button></div>
+      <input value="${esc(x.nombre)}" ${refs} placeholder="Referencia" style="margin-top:6px;padding:6px 8px" oninput="lote[${i}].nombre=this.value">
+      <input type="number" value="${x.costo}" placeholder="Costo" style="margin-top:4px;padding:6px 8px" oninput="lote[${i}].costo=this.value">
+      <select style="margin-top:4px;padding:6px 8px" onchange="lote[${i}].genero=this.value">${['MIXTO','DAMA','CABALLERO'].map(o=>`<option ${o===x.genero?'selected':''}>${o}</option>`).join('')}</select>
+    </div>`).join('')}
+  </div>
+  <div id="lt-prog" style="font-size:12px;color:#888;margin-bottom:6px"></div>
+  <button class="btn btn-r" onclick="saveLote()"><i class="ti ti-upload"></i> Guardar ${lote.length} producto${lote.length>1?'s':''} en el catálogo</button>
+  <button class="btn" onclick="lote=[];alLoteRender()">Vaciar</button>`;
+}
+function alLoteQuitar(i){URL.revokeObjectURL(lote[i].url);lote.splice(i,1);alLoteRender();}
+async function saveLote(){return conBloqueo('lote',async()=>{
+  const bodega=val('lt-bod').trim().toUpperCase().replace(/\s+/g,' ');
+  const tallas=parseTallas(val('lt-t'));
+  if(!bodega){toast('Escribe la bodega',false);return;}
+  if(!tallas){toast('Escribe la talla (ej. 43 o 40-44)',false);return;}
+  const items=lote.map(x=>({...x,nombre:String(x.nombre).trim().toUpperCase().replace(/\s+/g,' '),costo:num(x.costo)}));
+  const malo=items.findIndex(x=>!x.nombre||x.costo<=0);
+  if(malo>=0){toast(`Falta la referencia o el costo en la foto ${malo+1}`,false);return;}
+  if(!confirm(`¿Guardar ${items.length} producto(s) de ${bodega} en talla ${tallas.join(', ')}?\nPrecio de cada uno = costo + ${fmt(MARGEN_ALIADO)}`))return;
+  const prog=document.getElementById('lt-prog');let okN=0;const fallas=[];
+  for(let i=0;i<items.length;i++){
+    const x=items[i];if(prog)prog.textContent=`Subiendo ${i+1} de ${items.length}: ${x.nombre}...`;
+    const foto_url=await subirFotoAli(x.file,x.nombre);
+    const ok=await upsertAliado({bodega,nombre:x.nombre,genero:x.genero,costo:x.costo,precio:x.costo+MARGEN_ALIADO,tallas,foto_url});
+    if(ok){okN++;if(!foto_url)fallas.push(x.nombre+' (sin foto)');}else fallas.push(x.nombre);
+  }
+  // quedan en pantalla solo las que no se pudieron guardar
+  const nok=new Set(fallas.filter(f=>!f.endsWith('(sin foto)')));
+  lote.filter(x=>!nok.has(String(x.nombre).trim().toUpperCase().replace(/\s+/g,' '))).forEach(x=>URL.revokeObjectURL(x.url));
+  lote=lote.filter(x=>nok.has(String(x.nombre).trim().toUpperCase().replace(/\s+/g,' ')));
+  toast(fallas.length?`${okN} guardado(s). Revisa: ${fallas.join(', ')}`:`${okN} producto(s) en el catálogo ✓`,!fallas.length);
+  await goTo('aliados');alLoteRender();
 });}
 async function togAliado(id){
   const a=(S.aliados||[]).find(x=>x.id===id);if(!a)return;
