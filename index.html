@@ -450,7 +450,7 @@ async function cargar(p){
     S.creditos=cre||[];S.nomina=nom||[];
     setCfg(cfg);
   }else if(p==='inventario'){const[inv,sm]=await Promise.all([dbGet('inventario','?order=talla,nombre'),dbGet('stock_minimo','?order=ref')]);S.inventario=inv||[];S.stockMin=sm||[];}
-  else if(p==='vender'){S.inventario=await dbGet('inventario','?cant=gt.0&order=talla,nombre')||[];S.vTalla=null;S.vProd=null;}
+  else if(p==='vender'){const[inv,al]=await Promise.all([dbGet('inventario','?cant=gt.0&order=talla,nombre'),api('GET','aliados','','?activo=eq.true&order=nombre,talla',true)]);S.inventario=inv||[];S.aliados=al||[];S.vTalla=null;S.vProd=null;}
   else if(p==='pedidos')S.pedidos=await dbGet('pedidos','?order=id.desc')||[];
   else if(p==='caja'){S.caja=await dbGet('caja','?order=id.desc')||[];const c=await dbGet('config','?limit=1');setCfg(c);}
   else if(p==='creditos'){const[cr,inv]=await Promise.all([dbGet('creditos','?order=id.desc'),dbGet('inventario','?cant=gt.0&order=nombre,talla')]);S.creditos=cr||[];S.inventario=inv||[];}
@@ -460,6 +460,7 @@ async function cargar(p){
   else if(p==='comisiones')S.comisiones=await dbGet('comisiones','?order=id.desc')||[];
   else if(p==='empaques')S.empaques=await dbGet('empaques','?order=id')||[];
   else if(p==='ajustes'){const c=await dbGet('config','?limit=1');setCfg(c);}
+  else if(p==='aliados'){const[al,inv]=await Promise.all([api('GET','aliados','','?order=bodega,nombre,talla',true),dbGet('inventario','?select=nombre,genero,foto_url&order=nombre')]);S.aliados=al;S.invRefs=inv||[];}
   if(p==='dashboard'||p==='tareas')S.tareas=await tareasGet();
 }
 
@@ -528,13 +529,14 @@ const MORE_PAGES=[
   {id:'nomina',icon:'ti-users',label:'Nómina'},
   {id:'cierres',icon:'ti-calendar-stats',label:'Cierres mes'},
   {id:'comisiones',icon:'ti-award',label:'Comisiones'},
+  {id:'aliados',icon:'ti-building-store',label:'Bodegas aliadas'},
   {id:'empaques',icon:'ti-box',label:'Empaques'},
 ];
 function renderApp(){
   const ALL_PAGES=[...MAIN_PAGES,...MORE_PAGES,...(isAdmin()?[{id:'ajustes',icon:'ti-settings',label:'Ajustes'}]:[])];
   const SECTIONS=[
     {label:'OPERACIONES',pages:['dashboard','vender','pedidos','tareas']},
-    {label:'GESTIÓN',pages:['inventario','caja','finanzas','socios']},
+    {label:'GESTIÓN',pages:['inventario','aliados','caja','finanzas','socios']},
     {label:'MÁS',pages:['creditos','pedidos-proveedor','nomina','cierres','comisiones','empaques']},
     ...(isAdmin()?[{label:'ADMIN',pages:['ajustes']}]:[]),
   ];
@@ -579,7 +581,7 @@ function toggleMore(){
 }
 
 function renderPage(){
-  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes};
+  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes,aliados:pgAliados};
   return pages[S.page]?pages[S.page]():`<div class="card">Página no encontrada</div>`;
 }
 
@@ -708,9 +710,13 @@ function pgDash(){
 
 /* VENDER */
 function pgVender(){
-  const tallas=[...new Set(S.inventario.filter(r=>r.cant>0).map(r=>r.talla))].sort((a,b)=>a-b);
+  // pares de bodegas aliadas vigentes; si hay stock propio de la misma referencia y talla, se vende primero el propio
+  const propio=(n,t)=>S.inventario.some(r=>r.nombre===n&&Number(r.talla)===Number(t)&&r.cant>0);
+  const alis=(S.aliados||[]).filter(a=>aliadoVigente(a)&&!propio(a.nombre,a.talla));
+  const tallas=[...new Set([...S.inventario.filter(r=>r.cant>0).map(r=>Number(r.talla)),...alis.map(a=>Number(a.talla))])].sort((a,b)=>a-b);
   const tSel=S.vTalla;const pSel=S.vProd;
-  const prodsTalla=tSel?S.inventario.filter(r=>r.talla===tSel):[];
+  const prodsTalla=tSel?S.inventario.filter(r=>Number(r.talla)===tSel):[];
+  const alisTalla=tSel?alis.filter(a=>Number(a.talla)===tSel):[];
   return`<div class="ph"><h2 class="pt"><i class="ti ti-shopping-cart" style="color:var(--red)"></i> Nueva venta</h2></div>
   <div class="cols-v">
   <div>
@@ -719,21 +725,31 @@ function pgVender(){
     </div>
     ${tSel?`<div class="card"><div class="ct">Paso 2 — Zapatos en talla ${tSel}</div>
       <div class="zg">${prodsTalla.map(p=>{
-        const sel=pSel&&pSel.id===p.id;
+        const sel=pSel&&!pSel.aliado&&pSel.id===p.id;
         const tc=p.genero==='DAMA'?'td':p.genero==='CABALLERO'?'tc':'tm';
         return`<div class="zc ${sel?'sel':''}" onclick="selProd(${p.id})">
-          <div style="font-weight:600;font-size:13px;margin-bottom:4px">${p.nombre}</div>
-          <div style="margin-bottom:4px"><span class="tag ${tc}" style="font-size:10px">${p.genero}</span> <span class="tag ${p.origen==='inicial'?'tag-ini':'tag-nvo'}" style="font-size:10px">${p.origen||'nuevo'}</span></div>
+          <div style="font-weight:600;font-size:13px;margin-bottom:4px">${esc(p.nombre)}</div>
+          <div style="margin-bottom:4px"><span class="tag ${tc}" style="font-size:10px">${esc(p.genero)}</span> <span class="tag ${p.origen==='inicial'?'tag-ini':'tag-nvo'}" style="font-size:10px">${p.origen||'nuevo'}</span></div>
           <div style="font-weight:600;color:var(--red)">${fmt(p.precio)}</div>
           <div style="font-size:11px;color:#aaa;margin-top:3px">${p.cant} uds</div>
+        </div>`;
+      }).join('')}${alisTalla.map(a=>{
+        const sel=pSel&&pSel.aliado&&pSel.id===a.id;
+        const tc=a.genero==='DAMA'?'td':a.genero==='CABALLERO'?'tc':'tm';
+        return`<div class="zc ${sel?'sel':''}" onclick="selAli(${a.id})" style="border-style:dashed">
+          <div style="font-weight:600;font-size:13px;margin-bottom:4px">${esc(a.nombre)}</div>
+          <div style="margin-bottom:4px"><span class="tag ${tc}" style="font-size:10px">${esc(a.genero)}</span> <span class="tag tag-ini" style="font-size:10px">${esc(a.bodega)}</span></div>
+          <div style="font-weight:600;color:var(--red)">${fmt(a.precio)}</div>
+          <div style="font-size:11px;color:#E65100;margin-top:3px">Recoger en bodega</div>
         </div>`;
       }).join('')}</div>
     </div>`:''}
     ${pSel?`<div class="card" style="border:2px solid var(--red)">
-      <div class="ct" style="color:var(--red)">Paso 3 — ${pSel.nombre} T${tSel}</div>
+      <div class="ct" style="color:var(--red)">Paso 3 — ${esc(pSel.nombre)} T${tSel}</div>
+      ${pSel.aliado?`<div style="background:#FFF3E0;border-radius:8px;padding:8px 10px;font-size:12px;color:#E65100;margin-bottom:10px">📦 Este par está en <b>${esc(pSel.bodega)}</b>${isAdmin()?` (costo ${fmt(pSel.costo)})`:''}. Confirma con la bodega que lo tiene antes de cobrar.</div>`:''}
       <div class="frow"><label>Cliente</label><input id="v-cli" placeholder="Nombre del cliente"/></div>
       <div class="grid2">
-        <div class="frow"><label>Cantidad</label><input id="v-cant" type="number" value="1" min="1" max="${pSel.cant}" oninput="vCalc()"/></div>
+        <div class="frow"><label>Cantidad</label><input id="v-cant" type="number" value="1" min="1" ${pSel.aliado?'':`max="${pSel.cant}"`} oninput="vCalc()"/></div>
         <div class="frow"><label>Precio</label><input id="v-precio" type="number" value="${pSel.precio}" oninput="vCalc()"/></div>
       </div>
       <div class="grid2">
@@ -761,6 +777,7 @@ function vDom(){const d=document.getElementById('v-dcol');if(d)d.style.display=d
 function vCalc(){const p=parseInt(document.getElementById('v-precio')?.value)||0;const c=parseInt(document.getElementById('v-cant')?.value)||1;const d=parseInt(document.getElementById('v-dom')?.value)||0;const el=document.getElementById('v-tot');if(el)el.textContent=fmt(p*c+d);}
 async function regVenta(){
   const pSel=S.vProd;if(!pSel)return;
+  if(pSel.aliado)return regVentaAliado();
   const talla=S.vTalla;const cliente=document.getElementById('v-cli').value.trim()||'Cliente';
   const cant=parseInt(document.getElementById('v-cant').value)||1;
   const pu=parseInt(document.getElementById('v-precio').value)||0;
@@ -1196,6 +1213,19 @@ async function pagarGF(i){
 async function delVenta(id){
   const v=S.ventas.find(x=>x.id===id);if(!v)return;
   if(v.forma_pago==='Crédito'){toast('Es una venta a crédito: elimínala desde Créditos',false);return;}
+  // Venta de bodega aliada: no hay stock propio que devolver; se quita su ingreso y el pago a la bodega
+  if(v.tipo_venta==='Aliado'){
+    if(!confirm(`¿Anular la venta de ${v.ref} T${v.talla} a ${v.cliente}?\n\nSe quitan de caja el ingreso (${fmt(v.total)}) y el pago a la bodega, y la comisión.\nDevuelve el par a la bodega.`))return;
+    const mov=S.caja.find(r=>r.tipo==='Venta'&&r.fecha===v.fecha&&r.monto===v.total&&r.descripcion===`${v.cliente} — ${v.ref} T${v.talla}`);
+    const comp=S.caja.find(r=>r.tipo==='Gasto'&&r.fecha===v.fecha&&(r.descripcion||'').startsWith(`Compra: ${v.ref} T${v.talla} x${v.cant} (`));
+    if(mov)await dbDel('caja',`?id=eq.${mov.id}`);
+    if(comp)await dbDel('caja',`?id=eq.${comp.id}`);
+    const com=await dbGet('comisiones',`?vendedor=eq.${encodeURIComponent(v.vendedor)}&producto=eq.${encodeURIComponent(v.ref)}&fecha=eq.${encodeURIComponent(v.fecha)}&limit=1`);
+    if(com&&com[0])await dbDel('comisiones',`?id=eq.${com[0].id}`);
+    await dbDel('ventas',`?id=eq.${id}`);
+    toast(mov&&comp?'Venta anulada':!comp?'Venta anulada. No había pago a la bodega en caja: si quedó como deuda, ajústala en Ajustes':'Venta anulada, pero no encontré su ingreso en caja: quítalo a mano',!!(mov&&comp));
+    goTo('finanzas');return;
+  }
   // Venta de un pedido entregado: la plata entró como abonos del pedido, no como "Venta"
   if(v.tipo_venta==='Pedido'){
     if(!confirm(`¿Quitar la venta del pedido de ${v.cliente} (${v.ref} T${v.talla})?\n\nLos abonos siguen en caja. Si devolviste la plata, regístralo en Caja como "Devolución".`))return;
@@ -1603,6 +1633,207 @@ async function delCredito(id){
   const v=c.estado==='Pagado'?null:await dbGet('ventas',`?forma_pago=eq.Cr%C3%A9dito&cliente=eq.${encodeURIComponent(c.cliente)}&ref=eq.${encodeURIComponent(c.ref)}&talla=eq.${c.talla}&limit=1`);
   if(v&&v[0])await dbDel('ventas',`?id=eq.${v[0].id}`);
   await dbDel('creditos',`?id=eq.${id}`);toast('Eliminado');goTo('creditos');
+}
+
+/* ══ BODEGAS ALIADAS (stock virtual) ══
+   Zapatos que están en otras bodegas de Montería. Se muestran en el catálogo como disponibles,
+   se recogen en la bodega cuando el cliente compra y se entregan de inmediato.
+   No se lleva su cantidad: solo si la bodega lo tiene (activo) y cuándo lo confirmó por última vez. */
+const MARGEN_ALIADO=60000;   // precio de venta = costo de la bodega + este margen
+const DIAS_ALIADO=7;         // sin confirmar en estos días, el catálogo deja de mostrarlo (igual en supabase/aliados.sql)
+const diasDesde=f=>{const d=parseFecha(f);return d?Math.floor((parseFecha(isoLocal())-d)/864e5):999;};
+const aliadoVigente=a=>a.activo&&diasDesde(a.confirmado)<=DIAS_ALIADO;
+// "36-44", "36,37,38.5" o "36-39, 41"
+function parseTallas(s){
+  const out=new Set();
+  for(const p of String(s).split(/[,;\s]+/).filter(Boolean)){
+    const m=p.match(/^(\d+(?:\.\d)?)-(\d+(?:\.\d)?)$/);
+    if(m){const a=+m[1],b=+m[2];if(b<a||b-a>20)return null;for(let t=a;t<=b;t++)out.add(t);}
+    else if(/^\d+(\.\d)?$/.test(p))out.add(+p);
+    else return null;
+  }
+  const r=[...out].sort((a,b)=>a-b);
+  return r.length&&r.every(t=>t>=20&&t<=50)?r:null;
+}
+async function subirFotoAli(file,nombre){
+  let blob=file;
+  try{
+    const img=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    blob=await new Promise(res=>c.toBlob(b=>res(b||file),'image/jpeg',.85));
+  }catch(e){}
+  const slug=nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'producto';
+  const path=`${slug}-${Date.now()}.jpg`;
+  const r=await Sesion.fetch(`${SB}/storage/v1/object/ZAPATOS/${path}`,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
+  if(!r.ok)return null;
+  return`${SB}/storage/v1/object/public/ZAPATOS/${path}`;
+}
+function pgAliados(){
+  if(S.aliados==null)return`<div class="ph"><h2 class="pt"><i class="ti ti-building-store" style="color:var(--red)"></i> Bodegas aliadas</h2></div>
+    <div class="card" style="background:#FFF8E1;border-color:#FFE082;font-size:13px;color:#8D6E00">⚠ Falta activar esta sección: ejecuta <b>supabase/aliados.sql</b> en Supabase → SQL Editor y recarga.</div>`;
+  const al=S.aliados;
+  const bodegas=[...new Set(al.map(a=>a.bodega))].sort();
+  const refs=[...new Set([...al.map(a=>a.nombre),...(S.invRefs||[]).map(r=>r.nombre)])].sort();
+  S._bod=bodegas;S._refs=[];
+  const vig=al.filter(aliadoVigente);
+  const venc=al.filter(a=>a.activo&&!aliadoVigente(a));
+  return`<div class="ph"><h2 class="pt"><i class="ti ti-building-store" style="color:var(--red)"></i> Bodegas aliadas</h2></div>
+  <div class="met">
+    <div class="mc2"><div class="ml">Bodegas</div><div class="mv">${bodegas.length}</div></div>
+    <div class="mc2"><div class="ml">Referencias en catálogo</div><div class="mv g">${new Set(vig.map(a=>a.nombre)).size}</div></div>
+    <div class="mc2"><div class="ml">Tallas disponibles</div><div class="mv g">${vig.length}</div></div>
+    <div class="mc2"><div class="ml">Por confirmar</div><div class="mv ${venc.length?'r':''}">${venc.length}</div></div>
+  </div>
+  <div class="card" style="border:2px solid var(--red)"><div class="ct" style="color:var(--red)">Agregar desde la foto de la bodega</div>
+    <div style="font-size:12px;color:#888;margin-bottom:8px">Guarda la foto que te mandaron por WhatsApp y súbela aquí. Si la referencia ya existe en esa bodega, se actualiza (costo, tallas y fecha de confirmación).</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+      <div class="frow"><label>Bodega</label><input id="al-bod" list="al-bods" placeholder="Ej: BODEGA CENTRO"/><datalist id="al-bods">${bodegas.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></div>
+      <div class="frow"><label>Referencia</label><input id="al-n" list="al-refs" placeholder="Ej: AF1" onchange="alRef()"/><datalist id="al-refs">${refs.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+      <div class="frow"><label>Tallas</label><input id="al-t" placeholder="36-44 o 37,38,40"/></div>
+      <div class="frow"><label>Género</label><select id="al-g"><option>MIXTO</option><option>DAMA</option><option>CABALLERO</option></select></div>
+      <div class="frow"><label>Costo bodega</label><input id="al-c" type="number" placeholder="Ej: 120000" oninput="alCalc()"/></div>
+      <div class="frow"><label>Precio venta</label><input id="al-p" type="number" placeholder="Costo + ${fmt(MARGEN_ALIADO)}"/></div>
+    </div>
+    <div class="frow"><label>Foto (opcional si la referencia ya tiene)</label><input id="al-f" type="file" accept="image/*"/></div>
+    <button class="btn btn-r" onclick="saveAliado()"><i class="ti ti-plus"></i> Guardar en catálogo</button>
+  </div>
+  ${venc.length?`<div class="card" style="background:#FFF3E0;border-color:#FFB74D;font-size:13px;color:#E65100">⚠ ${venc.length} talla(s) llevan más de ${DIAS_ALIADO} días sin confirmar y <b>ya no salen en el catálogo</b>. Pregúntale a la bodega y toca <b>Confirmar</b>.</div>`:''}
+  ${bodegas.length?bodegas.map((b,bi)=>{
+    const deB=al.filter(a=>a.bodega===b);
+    const nombres=[...new Set(deB.map(a=>a.nombre))].sort();
+    const dmax=Math.max(...deB.filter(a=>a.activo).map(a=>diasDesde(a.confirmado)),0);
+    return`<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <div style="font-weight:700;font-size:15px">${esc(b)}</div>
+        <span style="font-size:12px;color:${dmax>DIAS_ALIADO?'var(--red)':'#aaa'}">${dmax===0?'confirmado hoy':dmax>DIAS_ALIADO?'sin confirmar hace '+dmax+' días':'confirmado hace '+dmax+' día'+(dmax>1?'s':'')}</span>
+        <button class="btn btn-g btn-sm" style="margin-left:auto" onclick="confirmarBodega(${bi})"><i class="ti ti-check"></i> Confirmar todo hoy</button>
+      </div>
+      ${nombres.map(n=>{
+        const ri=S._refs.push({bodega:b,nombre:n})-1;
+        const rs=deB.filter(a=>a.nombre===n).sort((x,y)=>x.talla-y.talla);
+        const f=rs.find(a=>a.foto_url)?.foto_url||(S.invRefs||[]).find(r=>r.nombre===n&&r.foto_url)?.foto_url;
+        const r0=rs[0];
+        return`<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid #F2F2F2;align-items:flex-start">
+          ${f?`<img src="${esc(f)}" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex-shrink:0" alt="">`:`<div style="width:56px;height:56px;border-radius:8px;background:#F2F2F2;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#bbb"><i class="ti ti-photo-off"></i></div>`}
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600">${esc(n)} <span style="font-size:11px;color:#aaa">${esc(r0.genero)}</span></div>
+            <div style="font-size:12px;color:#888;margin:2px 0 6px">Costo ${fmt(r0.costo)} → venta <b style="color:#1F5014">${fmt(r0.precio)}</b></div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px">${rs.map(a=>{const ok=aliadoVigente(a);return`<button class="tb" style="padding:4px 9px;font-size:12px;${a.activo?(ok?'border-color:#1F5014;color:#1F5014':'border-color:#E65100;color:#E65100'):'text-decoration:line-through;color:#bbb'}" title="${a.activo?'Toca si la bodega ya no tiene esta talla':'Toca si la bodega la volvió a tener'}" onclick="togAliado(${a.id})">${a.talla}</button>`;}).join('')}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <button class="btn btn-sm" onclick="agotarRefAli(${ri})" title="La bodega no tiene ninguna talla"><i class="ti ti-ban"></i></button>
+            ${isAdmin()?`<button class="btn btn-sm" onclick="delRefAli(${ri})" style="color:var(--red);border-color:#F5BABA"><i class="ti ti-trash"></i></button>`:''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join(''):'<div class="card" style="text-align:center;color:#bbb;padding:2rem">Aún no hay referencias de bodegas aliadas</div>'}
+  <div style="font-size:12px;color:#aaa;margin-top:-4px">Tallas en <b style="color:#1F5014">verde</b>: salen en el catálogo · <b style="color:#E65100">naranja</b>: falta confirmar · <s>tachadas</s>: la bodega no la tiene. Toca una talla para cambiarla.</div>`;
+}
+function alCalc(){const c=num(val('al-c'));const p=document.getElementById('al-p');if(p)p.value=c>0?c+MARGEN_ALIADO:'';}
+// Al elegir una referencia conocida, propone su género
+function alRef(){
+  const n=val('al-n').trim().toUpperCase();
+  const r=(S.aliados||[]).find(a=>a.nombre===n)||(S.invRefs||[]).find(x=>x.nombre===n);
+  if(r&&r.genero){const g=document.getElementById('al-g');if(g)g.value=r.genero;}
+}
+async function saveAliado(){return conBloqueo('ali',async()=>{
+  const bodega=val('al-bod').trim().toUpperCase().replace(/\s+/g,' ');
+  const nombre=val('al-n').trim().toUpperCase().replace(/\s+/g,' ');
+  const genero=val('al-g');const costo=num(val('al-c'));
+  const precio=num(val('al-p'))||(costo+MARGEN_ALIADO);
+  const tallas=parseTallas(val('al-t'));
+  if(!bodega||!nombre){toast('Escribe la bodega y la referencia',false);return;}
+  if(!tallas){toast('Tallas inválidas. Ej: 36-44 o 37,38,40',false);return;}
+  if(costo<=0){toast('Escribe el costo que te da la bodega',false);return;}
+  if(precio<costo&&!confirm(`El precio de venta (${fmt(precio)}) es menor al costo (${fmt(costo)}). ¿Guardar igual?`))return;
+  let foto_url=null;
+  const file=document.getElementById('al-f')?.files?.[0];
+  if(file){toast('Subiendo foto...');foto_url=await subirFotoAli(file,nombre);if(!foto_url){toast('No se pudo subir la foto. Se guarda sin foto',false);}}
+  if(!foto_url)foto_url=(S.aliados||[]).find(a=>a.nombre===nombre&&a.foto_url)?.foto_url||(S.invRefs||[]).find(r=>r.nombre===nombre&&r.foto_url)?.foto_url||null;
+  const hoyI=isoLocal();
+  const ya=(S.aliados||[]).filter(a=>a.bodega===bodega&&a.nombre===nombre);
+  const upd=ya.filter(a=>tallas.includes(Number(a.talla)));
+  const nuevas=tallas.filter(t=>!ya.some(a=>Number(a.talla)===t));
+  const cambios={genero,costo,precio,activo:true,confirmado:hoyI,...(foto_url?{foto_url}:{})};
+  const r1=upd.length?await dbPatch('aliados',cambios,`?id=in.(${upd.map(a=>a.id).join(',')})`):[];
+  const r2=nuevas.length?await dbPost('aliados',nuevas.map(t=>({nombre,talla:t,bodega,...cambios}))):[];
+  if(!r1||!r2)return;
+  // la misma referencia en las demás tallas de esa bodega toma el nuevo costo y precio
+  const otras=ya.filter(a=>!tallas.includes(Number(a.talla)));
+  if(otras.length)await dbPatch('aliados',{costo,precio,genero,...(foto_url?{foto_url}:{})},`?id=in.(${otras.map(a=>a.id).join(',')})`);
+  toast(`${nombre} guardado ✓ ${tallas.length} talla(s) en el catálogo`);goTo('aliados');
+});}
+async function togAliado(id){
+  const a=(S.aliados||[]).find(x=>x.id===id);if(!a)return;
+  // apagar: la bodega no la tiene. Encender: la bodega la volvió a tener (cuenta como confirmación de hoy)
+  const r=await dbPatch('aliados',a.activo?{activo:false}:{activo:true,confirmado:isoLocal()},`?id=eq.${id}`);
+  if(r&&r[0]){Object.assign(a,r[0]);document.getElementById('mc').innerHTML=renderPage();}
+}
+async function confirmarBodega(bi){
+  const b=S._bod?.[bi];if(!b)return;
+  const ids=(S.aliados||[]).filter(a=>a.bodega===b&&a.activo).map(a=>a.id);
+  if(!ids.length){toast('No hay tallas activas en esa bodega',false);return;}
+  if(!confirm(`¿${b} te confirmó hoy que sigue teniendo lo que está activo (${ids.length} tallas)?\n\nApaga antes las tallas que ya no tenga.`))return;
+  if(await dbPatch('aliados',{confirmado:isoLocal()},`?id=in.(${ids.join(',')})`)){toast('Confirmado ✓');goTo('aliados');}
+}
+async function agotarRefAli(ri){
+  const x=S._refs?.[ri];if(!x)return;
+  if(!confirm(`¿${x.bodega} ya no tiene ninguna talla de ${x.nombre}?`))return;
+  if(await dbPatch('aliados',{activo:false},`?bodega=eq.${encodeURIComponent(x.bodega)}&nombre=eq.${encodeURIComponent(x.nombre)}`)){toast('Marcado como agotado');goTo('aliados');}
+}
+async function delRefAli(ri){
+  const x=S._refs?.[ri];if(!x)return;
+  if(!confirm(`¿Eliminar ${x.nombre} de ${x.bodega}?`))return;
+  if(await dbDel('aliados',`?bodega=eq.${encodeURIComponent(x.bodega)}&nombre=eq.${encodeURIComponent(x.nombre)}`)){toast('Eliminado');goTo('aliados');}
+}
+function selAli(id){const a=(S.aliados||[]).find(x=>x.id===id);S.vProd=a?{...a,aliado:true}:null;document.getElementById('mc').innerHTML=renderPage();}
+// Venta de un par que está en una bodega aliada: no toca el inventario propio.
+// Queda la venta (con el costo de la bodega), su ingreso en caja, la comisión y el pago a la bodega
+// (o la deuda con el proveedor si se le paga después).
+async function regVentaAliado(){
+  const a=S.vProd;const talla=a.talla;
+  const cliente=val('v-cli').trim()||'Cliente';
+  const cant=num(val('v-cant')),pu=num(val('v-precio'));
+  const pago=val('v-pago'),tipo=val('v-tipo');
+  const dom=tipo==='Domicilio'?Math.max(0,num(val('v-dom'))):0;
+  if(cant<1){toast('Cantidad inválida',false);return;}
+  if(pu<=0){toast('El precio no puede ser $0',false);return;}
+  if(pu<a.costo&&!confirm(`Ojo: ${fmt(pu)} está por debajo del costo de la bodega (${fmt(a.costo)}).\n¿Vender con pérdida?`))return;
+  if(!confirm(`¿Ya confirmaste con ${a.bodega} que tiene ${a.nombre} T${talla}${cant>1?' x'+cant:''}?`))return;
+  const total=pu*cant+dom,costoT=a.costo*cant;
+  if(!await pedirComp({tipo:'Venta',desc:`${cliente} — ${a.nombre} T${talla} x${cant}`,monto:total,pago}))return;
+  const CRED='Le pago después (suma a deuda proveedor)';
+  const pb=await elegir(`¿Cómo le pagas ${fmt(costoT)} a ${a.bodega}?`,[...PAGOS,CRED],`${a.nombre} T${talla} x${cant}`);
+  if(!pb)return;
+  const desc=`Compra: ${a.nombre} T${talla} x${cant} (${a.bodega})`;
+  if(pb!==CRED&&!await pedirComp({tipo:'Gasto',desc,monto:costoT,pago:pb}))return;
+  const btn=document.getElementById('btn-venta');if(btn){btn.disabled=true;btn.textContent='Guardando...';}
+  const listo=()=>{if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-receipt"></i> Registrar venta';}};
+  const v=await postVenta({fecha:hoy(),vendedor:S.session.usuario,cliente,ref:a.nombre,talla,cant,precio_unit:pu,total,forma_pago:pago,tipo_venta:'Aliado',domicilio:dom,descuento:'No'},a.costo);
+  if(!v){listo();toast('No se pudo guardar la venta. Revisa la conexión',false);return;}
+  const ok=await Promise.all([
+    dbPost('caja',{fecha:hoy(),tipo:'Venta',descripcion:`${cliente} — ${a.nombre} T${talla}`,monto:total,forma_pago:pago}),
+    dbPost('comisiones',{fecha:hoy(),vendedor:S.session.usuario,producto:a.nombre,bono:5000*cant}),
+    pb!==CRED?dbPost('caja',{fecha:hoy(),tipo:'Gasto',descripcion:desc,monto:costoT,forma_pago:pb})
+      :(async()=>{const c=await cfgActual();if(!c)return null;const d=(c.deuda_proveedor||0)+costoT;const r=await dbPatch('config',{deuda_proveedor:d},`?id=eq.${c.id}`);if(r)S.cfg.deuda_proveedor=d;return r;})(),
+  ]);
+  listo();
+  const txt=`SOUTH TENNIS\n${'─'.repeat(26)}\nFecha:   ${hoy()}\nCliente: ${cliente}\nRef:     ${a.nombre} T${talla}\nCant:    ${cant}\nPrecio:  ${fmt(pu)}\nSubtotal:${fmt(pu*cant)}`+(dom?`\nDomicilio:${fmt(dom)}`:'')+`\n\nTOTAL:   ${fmt(total)}\nPago:    ${pago}\n${'─'.repeat(26)}\n¡Gracias por su compra!`;
+  S.recibo=txt;
+  const rc=document.getElementById('recibo');
+  if(rc)rc.innerHTML=`<div style="background:#FFF3E0;border-radius:8px;padding:8px;font-size:12px;color:#E65100;margin-bottom:8px;text-align:left">📦 Recoger en <b>${esc(a.bodega)}</b>: ${esc(a.nombre)} T${talla} x${cant}</div>
+  <div style="background:#F8F8F8;border-radius:8px;padding:.85rem;font-size:11px;white-space:pre-line;font-family:monospace;line-height:1.9;border:1px solid #E8E8E8;color:var(--txt);text-align:left">${esc(txt)}</div>
+  <div class="grid2" style="gap:8px;margin-top:8px">
+    <button class="btn btn-sm" onclick="navigator.clipboard?.writeText(S.recibo).then(()=>toast('Copiado'))"><i class="ti ti-copy"></i> Copiar</button>
+    <button class="btn btn-r btn-sm" onclick="goTo('vender')"><i class="ti ti-plus"></i> Nueva</button>
+  </div>`;
+  S.vProd=null;
+  if(ok.some(r=>!r))toast('Venta guardada, pero falló caja, comisión o el pago a la bodega. Revísalos',false);
+  else toast('Venta guardada ✓ Recoge el par en '+a.bodega);
+  // si era el último par de la bodega, deja de salir en el catálogo
+  if(confirm(`¿Era el último par de ${a.nombre} T${talla} que tenía ${a.bodega}?\n\nAceptar = deja de salir en el catálogo`))await dbPatch('aliados',{activo:false},`?id=eq.${a.id}`);
 }
 
 /* ══ PEDIDOS PROVEEDOR ══ */

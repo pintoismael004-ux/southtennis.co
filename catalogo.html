@@ -379,15 +379,30 @@ function siempreDisponible(data){
   return out.sort((a,b)=>a.nombre.localeCompare(b.nombre)||a.talla-b.talla);
 }
 
+/* ── bodegas aliadas: pares que están en otras bodegas de Montería y se entregan igual de inmediato ──
+   Si la tienda tiene stock propio de esa referencia y talla, se muestra el propio.
+   Mientras no haya ninguna referencia de bodegas aliadas cargada, se usa la lista SIEMPRE de arriba. */
+function conAliados(data,ali){
+  const propio=(n,t,g)=>data.some(r=>r.nombre===n&&r.talla===t&&(r.genero||'MIXTO')===(g||'MIXTO')&&r.cant>0);
+  const fotos=new Map(data.filter(r=>r.foto_url).map(r=>[r.nombre,r.foto_url]));
+  const vistos=new Set();
+  const extra=ali.filter(a=>{const k=a.nombre+'|'+a.talla+'|'+(a.genero||'MIXTO');if(vistos.has(k)||propio(a.nombre,a.talla,a.genero))return false;vistos.add(k);return true;})
+    .map(a=>({...a,id:-(1e6+a.id),cant:1,aliado:true,precio:0,foto_url:a.foto_url||fotos.get(a.nombre)||null}));
+  return[...data,...extra].sort((a,b)=>a.nombre.localeCompare(b.nombre)||a.talla-b.talla);
+}
+
 /* ── datos ── */
 async function cargar(){
   try{
     // solo columnas públicas: el precio de compra (pc) no es visible para los clientes
     const r=await fetch(`${SB}/rest/v1/inventario?select=id,nombre,talla,genero,cant,precio,foto_url&order=nombre,talla`,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
     if(!r.ok)throw new Error(r.status);
-    const data=(await r.json()).filter(x=>x&&x.nombre),sig=JSON.stringify(data);
+    // bodegas aliadas: Supabase solo entrega lo activo y confirmado, sin costo ni nombre de bodega
+    const ra=await fetch(`${SB}/rest/v1/aliados?select=id,nombre,talla,genero,foto_url&order=nombre,talla`,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).catch(()=>null);
+    const ali=ra&&ra.ok?(await ra.json()).filter(x=>x&&x.nombre):null;
+    const data=(await r.json()).filter(x=>x&&x.nombre),sig=JSON.stringify([data,ali]);
     if(loaded&&sig===lastSig)return;   // sin cambios: no rearmar las páginas
-    lastSig=sig;rows=siempreDisponible(data);
+    lastSig=sig;rows=ali&&ali.length?conAliados(data,ali):siempreDisponible(data);
     byId=new Map(rows.map(x=>[x.id,x]));
     loaded=true;loadErr=false;syncCart();
   }catch(e){if(!loaded)loadErr=true}
@@ -427,6 +442,7 @@ function card(g,out){
     const pr=avail.find(r=>r.promo_precio>0);
     if(pr){priceHtml=`<s>${fmt(pr.precio)}</s>${fmt(pr.promo_precio)}`;promoHtml=`<div class="promo"><b>PROMO</b><span>${fmt(pr.promo_precio)}</span></div>`}
     else if(eff.length)priceHtml=(lo!==hi?'DESDE ':'')+fmt(lo);
+    else if(avail.some(r=>r.aliado))priceHtml='PRECIO POR WHATSAPP';
   }
   let cols='';
   if(!out){
@@ -435,7 +451,7 @@ function card(g,out){
     cols=`<div class="gcols">`+gens.map(gen=>{
       const sz=g.rows.filter(r=>(r.genero||'MIXTO')===gen&&r.cant>0).sort((a,b)=>a.talla-b.talla);
       return`<div><div class="ghead">${esc(gen)}</div>`+(sz.length
-        ?`<ul class="sizes">`+sz.map(r=>`<li><button class="sz${r.cant===1?' last':''}" data-id="${r.id}" title="${r.cant===1?'Último par':r.cant+' disponibles'}" aria-label="Agregar talla ${r.talla} ${esc(gen.toLowerCase())} al pedido">${r.talla}</button></li>`).join('')+`</ul>`
+        ?`<ul class="sizes">`+sz.map(r=>`<li><button class="sz${r.cant===1&&!r.aliado?' last':''}" data-id="${r.id}" title="${r.aliado?'Disponible':r.cant===1?'Último par':r.cant+' disponibles'}" aria-label="Agregar talla ${r.talla} ${esc(gen.toLowerCase())} al pedido">${r.talla}</button></li>`).join('')+`</ul>`
         :`<span class="na">AGOTADO</span>`)+`</div>`;
     }).join('')+`</div>`;
   }
@@ -513,9 +529,11 @@ function addToCart(id){
 function renderCart(){
   const n=cart.reduce((a,c)=>a+c.qty,0),total=cart.reduce((a,c)=>a+c.qty*c.precio,0);
   $('fab-n').textContent=n;$('fab').classList.toggle('on',n>0);
-  $('p-tot').textContent=fmt(total);
+  // pares de bodegas aliadas: sin precio en el catálogo, se confirma por WhatsApp
+  const sinPrecio=cart.some(c=>!c.precio);
+  $('p-tot').textContent=sinPrecio?(total?fmt(total)+' + por confirmar':'Por confirmar'):fmt(total);
   $('p-foot').style.display=n?'':'none';
-  $('p-body').innerHTML=n?cart.map(c=>`<div class="it"><div><b>${esc(c.nombre)}</b><small>TALLA ${c.talla}${c.genero?' · '+esc(c.genero):''}</small></div><div class="pr">${fmt(c.precio*c.qty)}</div><div class="q"><button data-a="dec" data-id="${c.id}" aria-label="Quitar uno">−</button><span>${c.qty}</span><button data-a="inc" data-id="${c.id}" aria-label="Agregar uno">+</button><button class="del" data-a="del" data-id="${c.id}">Quitar</button></div></div>`).join('')
+  $('p-body').innerHTML=n?cart.map(c=>`<div class="it"><div><b>${esc(c.nombre)}</b><small>TALLA ${c.talla}${c.genero?' · '+esc(c.genero):''}</small></div><div class="pr">${c.precio?fmt(c.precio*c.qty):"A confirmar"}</div><div class="q"><button data-a="dec" data-id="${c.id}" aria-label="Quitar uno">−</button><span>${c.qty}</span><button data-a="inc" data-id="${c.id}" aria-label="Agregar uno">+</button><button class="del" data-a="del" data-id="${c.id}">Quitar</button></div></div>`).join('')
     :`<div class="empty">Tu pedido está vacío.<br>Toca una talla en el catálogo para agregarla.</div>`;
 }
 document.addEventListener('click',e=>{
@@ -540,9 +558,9 @@ $('send').onclick=()=>{
   if(!cart.length){err.textContent='Tu pedido está vacío.';return}
   err.textContent='';
   const emp=document.querySelector('input[name=emp]:checked').value;
-  const items=cart.map(c=>`• ${c.nombre} — Talla ${c.talla}${c.genero?' ('+c.genero+')':''} x${c.qty} — ${fmt(c.precio*c.qty)}`).join('\n');
+  const items=cart.map(c=>`• ${c.nombre} — Talla ${c.talla}${c.genero?' ('+c.genero+')':''} x${c.qty} — ${c.precio?fmt(c.precio*c.qty):'precio a confirmar'}`).join('\n');
   const total=cart.reduce((a,c)=>a+c.qty*c.precio,0);
-  const msg=`Hola South Tennis, quiero hacer este pedido:\n\n${items}\n\nTotal: ${fmt(total)}\nEmpaque: ${emp}\n\nNombre: ${nom}\nTeléfono: ${tel}`;
+  const msg=`Hola South Tennis, quiero hacer este pedido:\n\n${items}\n\nTotal: ${cart.some(c=>!c.precio)?(total?fmt(total)+' + precio a confirmar':'por confirmar'):fmt(total)}\nEmpaque: ${emp}\n\nNombre: ${nom}\nTeléfono: ${tel}`;
   window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`,'_blank','noopener');
 };
 
