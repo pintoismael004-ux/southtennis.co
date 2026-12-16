@@ -461,6 +461,7 @@ async function cargar(p){
   else if(p==='empaques')S.empaques=await dbGet('empaques','?order=id')||[];
   else if(p==='ajustes'){const c=await dbGet('config','?limit=1');setCfg(c);}
   else if(p==='aliados'){const[al,inv]=await Promise.all([api('GET','aliados','','?order=bodega,nombre,talla',true),dbGet('inventario','?select=nombre,genero,foto_url&order=nombre')]);S.aliados=al;S.invRefs=inv||[];}
+  else if(p==='catalogo'){const[inv,al]=await Promise.all([dbGet('inventario','?cant=gt.0&select=nombre,talla,cant'),api('GET','aliados','','?activo=eq.true&select=nombre,talla,confirmado,activo',true)]);S.inventario=inv||[];S.aliados=al||[];}
   if(p==='dashboard'||p==='tareas')S.tareas=await tareasGet();
 }
 
@@ -520,6 +521,7 @@ const MAIN_PAGES=[
   {id:'inventario',icon:'ti-stack-2',label:'Inventario'},
 ];
 const MORE_PAGES=[
+  {id:'catalogo',icon:'ti-book',label:'Catálogo'},
   {id:'tareas',icon:'ti-checklist',label:'Tareas'},
   {id:'caja',icon:'ti-report-money',label:'Caja'},
   {id:'finanzas',icon:'ti-chart-pie',label:'Finanzas'},
@@ -535,7 +537,7 @@ const MORE_PAGES=[
 function renderApp(){
   const ALL_PAGES=[...MAIN_PAGES,...MORE_PAGES,...(isAdmin()?[{id:'ajustes',icon:'ti-settings',label:'Ajustes'}]:[])];
   const SECTIONS=[
-    {label:'OPERACIONES',pages:['dashboard','vender','pedidos','tareas']},
+    {label:'OPERACIONES',pages:['dashboard','vender','pedidos','catalogo','tareas']},
     {label:'GESTIÓN',pages:['inventario','aliados','caja','finanzas','socios']},
     {label:'MÁS',pages:['creditos','pedidos-proveedor','nomina','cierres','comisiones','empaques']},
     ...(isAdmin()?[{label:'ADMIN',pages:['ajustes']}]:[]),
@@ -581,7 +583,7 @@ function toggleMore(){
 }
 
 function renderPage(){
-  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes,aliados:pgAliados};
+  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes,aliados:pgAliados,catalogo:pgCatalogo};
   return pages[S.page]?pages[S.page]():`<div class="card">Página no encontrada</div>`;
 }
 
@@ -1633,6 +1635,32 @@ async function delCredito(id){
   const v=c.estado==='Pagado'?null:await dbGet('ventas',`?forma_pago=eq.Cr%C3%A9dito&cliente=eq.${encodeURIComponent(c.cliente)}&ref=eq.${encodeURIComponent(c.ref)}&talla=eq.${c.talla}&limit=1`);
   if(v&&v[0])await dbDel('ventas',`?id=eq.${v[0].id}`);
   await dbDel('creditos',`?id=eq.${id}`);toast('Eliminado');goTo('creditos');
+}
+
+/* ══ CATÁLOGO ══
+   El mismo catálogo que ven los clientes (catalogo.html), con su link para compartir. */
+const linkCatalogo=()=>new URL('catalogo.html',location.href).href;
+function pgCatalogo(){
+  const propias=new Set(S.inventario.map(r=>r.nombre));
+  const alis=(S.aliados||[]).filter(aliadoVigente);
+  const deBodega=new Set(alis.filter(a=>!propias.has(a.nombre)).map(a=>a.nombre));
+  const link=linkCatalogo();
+  const msg=`Hola 👋 Este es el catálogo de South Tennis con las tallas disponibles. Toca la talla que quieras y nos llega tu pedido por WhatsApp:\n${link}`;
+  return`<div class="ph"><h2 class="pt"><i class="ti ti-book" style="color:var(--red)"></i> Catálogo</h2>
+    <a class="btn btn-sm" style="margin-left:auto" href="${esc(link)}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i> Abrir</a>
+    <button class="btn btn-sm" onclick="navigator.clipboard?.writeText(linkCatalogo()).then(()=>toast('Link copiado'),()=>toast('No se pudo copiar',false))"><i class="ti ti-link"></i> Copiar link</button>
+    <a class="btn btn-sm btn-wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> Compartir</a>
+  </div>
+  <div class="met">
+    <div class="mc2"><div class="ml">Referencias de la tienda</div><div class="mv">${propias.size}</div></div>
+    <div class="mc2"><div class="ml">Pares en tienda</div><div class="mv">${S.inventario.reduce((a,r)=>a+(r.cant||0),0)}</div></div>
+    <div class="mc2" style="cursor:pointer" onclick="goTo('aliados')"><div class="ml">Referencias de bodegas</div><div class="mv b">${deBodega.size}</div></div>
+    <div class="mc2" style="cursor:pointer" onclick="goTo('aliados')"><div class="ml">Tallas de bodegas</div><div class="mv b">${alis.length}</div></div>
+  </div>
+  <div style="font-size:12px;color:#888;margin-bottom:8px">Así lo ven los clientes. Se actualiza solo con el inventario y las <a href="#" onclick="goTo('aliados');return false" style="color:var(--red)">bodegas aliadas</a>.</div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <iframe src="catalogo.html" title="Catálogo South Tennis" style="display:block;width:100%;height:calc(100dvh - 300px);min-height:520px;border:0;background:#fff" loading="lazy"></iframe>
+  </div>`;
 }
 
 /* ══ BODEGAS ALIADAS (stock virtual) ══
