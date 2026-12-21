@@ -721,13 +721,19 @@ function pgVender(){
   const tSel=S.vTalla;const pSel=S.vProd;
   const prodsTalla=tSel?S.inventario.filter(r=>Number(r.talla)===tSel):[];
   const alisTalla=tSel?alis.filter(a=>Number(a.talla)===tSel):[];
-  return`<div class="ph"><h2 class="pt"><i class="ti ti-shopping-cart" style="color:var(--red)"></i> Nueva venta</h2></div>
+  const externo=pSel&&pSel.aliado;   // bodega aliada u otro proveedor: hay que pagarle enseguida
+  const libre=pSel&&pSel.libre;
+  const bodegas=[...new Set((S.aliados||[]).map(a=>a.bodega))].sort();
+  const refs=[...new Set([...S.inventario.map(r=>r.nombre),...(S.aliados||[]).map(a=>a.nombre)])].sort();
+  return`<div class="ph"><h2 class="pt"><i class="ti ti-shopping-cart" style="color:var(--red)"></i> Nueva venta</h2>
+    <button class="btn btn-sm" style="margin-left:auto;color:#E65100;border-color:#FFB74D;${libre?'background:#FFF3E0':''}" onclick="selOtro()"><i class="ti ti-building-store"></i> Zapato de otro proveedor</button></div>
   <div class="cols-v">
   <div>
     <div class="card"><div class="ct">Paso 1 — Selecciona la talla</div>
-      <div class="tb-wrap">${tallas.length?tallas.map(t=>`<button class="tb ${tSel===t?'ac':''}" onclick="selTalla(${t})">T${t}</button>`).join(''):'<span style="color:#bbb;font-size:13px">Sin stock</span>'}</div>
+      <div class="tb-wrap">${tallas.length?tallas.map(t=>`<button class="tb ${tSel===t&&!libre?'ac':''}" onclick="selTalla(${t})">T${t}</button>`).join(''):'<span style="color:#bbb;font-size:13px">Sin stock</span>'}</div>
+      <div style="font-size:12px;color:#aaa;margin-top:8px">¿No está aquí? Si lo vas a conseguir con otro proveedor de Montería, toca <b style="color:#E65100">Zapato de otro proveedor</b>.</div>
     </div>
-    ${tSel?`<div class="card"><div class="ct">Paso 2 — Zapatos en talla ${tSel}</div>
+    ${tSel&&!libre?`<div class="card"><div class="ct">Paso 2 — Zapatos en talla ${tSel}</div>
       <div class="zg">${prodsTalla.map(p=>{
         const sel=pSel&&!pSel.aliado&&pSel.id===p.id;
         const tc=p.genero==='DAMA'?'td':p.genero==='CABALLERO'?'tc':'tm';
@@ -738,32 +744,55 @@ function pgVender(){
           <div style="font-size:11px;color:#aaa;margin-top:3px">${p.cant} uds</div>
         </div>`;
       }).join('')}${alisTalla.map(a=>{
-        const sel=pSel&&pSel.aliado&&pSel.id===a.id;
+        const sel=pSel&&pSel.aliado&&!pSel.libre&&pSel.id===a.id;
         const tc=a.genero==='DAMA'?'td':a.genero==='CABALLERO'?'tc':'tm';
         return`<div class="zc ${sel?'sel':''}" onclick="selAli(${a.id})" style="border-style:dashed">
           <div style="font-weight:600;font-size:13px;margin-bottom:4px">${esc(a.nombre)}</div>
           <div style="margin-bottom:4px"><span class="tag ${tc}" style="font-size:10px">${esc(a.genero)}</span> <span class="tag tag-ini" style="font-size:10px">${esc(a.bodega)}</span></div>
           <div style="font-weight:600;color:var(--red)">${fmt(a.precio)}</div>
-          <div style="font-size:11px;color:#E65100;margin-top:3px">Recoger en bodega</div>
+          <div style="font-size:11px;color:#E65100;margin-top:3px">Costo ${fmt(a.costo)} · recoger en bodega</div>
         </div>`;
       }).join('')}</div>
     </div>`:''}
-    ${pSel?`<div class="card" style="border:2px solid var(--red)">
-      <div class="ct" style="color:var(--red)">Paso 3 — ${esc(pSel.nombre)} T${tSel}</div>
-      ${pSel.aliado?`<div style="background:#FFF3E0;border-radius:8px;padding:8px 10px;font-size:12px;color:#E65100;margin-bottom:10px">📦 Este par está en <b>${esc(pSel.bodega)}</b>${isAdmin()?` (costo ${fmt(pSel.costo)})`:''}. Confirma con la bodega que lo tiene antes de cobrar.</div>`:''}
+    ${pSel?`<div class="card" style="border:2px solid ${externo?'#E65100':'var(--red)'}">
+      <div class="ct" style="color:${externo?'#E65100':'var(--red)'}">Paso 3 — ${libre?'Zapato de otro proveedor':esc(pSel.nombre)+' T'+tSel}</div>
+      ${libre?`<datalist id="v-refs">${refs.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><datalist id="v-bods">${bodegas.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+      <div class="grid2">
+        <div class="frow"><label>Referencia</label><input id="v-ref" list="v-refs" placeholder="Ej: JORDAN 4"/></div>
+        <div class="frow"><label>Talla</label><input id="v-tal" type="number" value="${tSel||''}" placeholder="43"/></div>
+      </div>
+      <div class="grid2">
+        <div class="frow"><label>Proveedor</label><input id="v-prov" list="v-bods" placeholder="Ej: BODEGA CENTRO"/></div>
+        <div class="frow"><label>Cuánto nos cuesta</label><input id="v-costo" type="number" placeholder="Lo que cobra el proveedor" oninput="vCosto()"/></div>
+      </div>`:`${externo?`<div style="background:#FFF3E0;border-radius:8px;padding:8px 10px;font-size:12px;color:#E65100;margin-bottom:10px">📦 Este par está en <b>${esc(pSel.bodega)}</b>. Confirma con la bodega que lo tiene antes de cobrar.</div>`:''}`}
       <div class="frow"><label>Cliente</label><input id="v-cli" placeholder="Nombre del cliente"/></div>
       <div class="grid2">
-        <div class="frow"><label>Cantidad</label><input id="v-cant" type="number" value="1" min="1" ${pSel.aliado?'':`max="${pSel.cant}"`} oninput="vCalc()"/></div>
-        <div class="frow"><label>Precio</label><input id="v-precio" type="number" value="${pSel.precio}" oninput="vCalc()"/></div>
+        <div class="frow"><label>Cantidad</label><input id="v-cant" type="number" value="1" min="1" ${externo?'':`max="${pSel.cant}"`} oninput="vCalc()"/></div>
+        <div class="frow"><label>Precio de venta</label><input id="v-precio" type="number" value="${libre?'':pSel.precio}" oninput="this.dataset.tocado=1;vCalc()"/></div>
       </div>
       <div class="grid2">
-        <div class="frow"><label>Pago</label><select id="v-pago"><option>Efectivo</option><option>Transferencia</option><option>Bancolombia</option></select></div>
+        <div class="frow"><label>Pago del cliente</label><select id="v-pago" onchange="vPago()">${PAGOS.map(p=>`<option>${p}</option>`).join('')}<option value="Mixto">Mixto (efectivo + transferencia)</option></select></div>
         <div class="frow"><label>Tipo</label><select id="v-tipo" onchange="vDom()"><option>Directa</option><option>Domicilio</option></select></div>
       </div>
+      <div id="v-mix" style="display:none;background:#F3F8FD;border:1px dashed #B5D4F4;border-radius:8px;padding:10px;margin-bottom:.75rem">
+        <div class="grid2">
+          <div class="frow" style="margin-bottom:0"><label>Recibido en efectivo</label><input id="v-ef" type="number" placeholder="0" oninput="vCalc()"/></div>
+          <div class="frow" style="margin-bottom:0"><label>El resto por</label><select id="v-pm2" onchange="vCalc()">${PAGOS.filter(p=>p!=='Efectivo').map(p=>`<option>${p}</option>`).join('')}</select></div>
+        </div>
+        <div id="v-resto" style="font-size:13px;margin-top:8px;color:#0C447C;font-weight:600"></div>
+      </div>
       <div class="frow" id="v-dcol" style="display:none"><label>Domicilio</label><input id="v-dom" type="number" value="0" oninput="vCalc()"/></div>
+      ${externo?`<div style="background:#FFF3E0;border:2px solid #FFB74D;border-radius:10px;padding:10px 12px;margin-bottom:.75rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span style="font-size:13px;color:#E65100;font-weight:600">💰 Hay que pagarle${libre?' al proveedor':' a '+esc(pSel.bodega)}</span>
+          <span id="v-pagar" style="font-size:22px;font-weight:700;color:#E65100">${fmt(pSel.costo)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#888;margin-top:2px"><span>Nos queda de ganancia</span><b id="v-gan" style="color:#1F5014">${fmt((pSel.precio||0)-(pSel.costo||0))}</b></div>
+        <div class="frow" style="margin:8px 0 0"><label>¿Cómo le pagas?</label><select id="v-pprov">${PAGOS.map(p=>`<option>${p}</option>`).join('')}<option value="CRED">Le pago después (suma a deuda proveedor)</option></select></div>
+      </div>`:''}
       <div style="background:#FFF0F0;border-radius:8px;padding:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
-        <span style="color:#aaa;font-size:13px">Total</span>
-        <span id="v-tot" style="font-size:22px;font-weight:700;color:var(--red)">${fmt(pSel.precio)}</span>
+        <span style="color:#aaa;font-size:13px">Total a cobrar</span>
+        <span id="v-tot" style="font-size:22px;font-weight:700;color:var(--red)">${fmt(libre?0:pSel.precio)}</span>
       </div>
       <button id="btn-venta" class="btn btn-r btn-full" onclick="regVenta()"><i class="ti ti-receipt"></i> Registrar venta</button>
     </div>`:''}
@@ -771,49 +800,90 @@ function pgVender(){
   <div class="card"><div class="ct">Recibo</div>
     <div id="recibo" style="color:#ccc;font-size:13px;text-align:center;padding:2rem 0">
       <i class="ti ti-receipt" style="font-size:32px;display:block;margin-bottom:8px"></i>
-      ${!tSel?'Selecciona una talla':!pSel?'Selecciona un zapato':'Completa y registra'}
+      ${!pSel&&!tSel?'Selecciona una talla':!pSel?'Selecciona un zapato':'Completa y registra'}
     </div>
   </div></div>`;
 }
 function selTalla(t){S.vTalla=t;S.vProd=null;document.getElementById('mc').innerHTML=renderPage();}
 function selProd(id){S.vProd=S.inventario.find(r=>r.id===id)||null;document.getElementById('mc').innerHTML=renderPage();}
-function vDom(){const d=document.getElementById('v-dcol');if(d)d.style.display=document.getElementById('v-tipo').value==='Domicilio'?'':'none';vCalc();}
-function vCalc(){const p=parseInt(document.getElementById('v-precio')?.value)||0;const c=parseInt(document.getElementById('v-cant')?.value)||1;const d=parseInt(document.getElementById('v-dom')?.value)||0;const el=document.getElementById('v-tot');if(el)el.textContent=fmt(p*c+d);}
+// Venta de un zapato que no está en el sistema: se consigue con otro proveedor local y se le paga enseguida
+function selOtro(){S.vProd={aliado:true,libre:true,id:0,nombre:'',talla:S.vTalla||'',genero:'MIXTO',bodega:'',costo:0,precio:0};document.getElementById('mc').innerHTML=renderPage();document.getElementById('v-ref')?.focus();}
+function vDom(){const d=document.getElementById('v-dcol');if(d)d.style.display=val('v-tipo')==='Domicilio'?'':'none';vCalc();}
+function vPago(){const m=document.getElementById('v-mix');if(m)m.style.display=val('v-pago')==='Mixto'?'':'none';vCalc();}
+// Al escribir el costo de otro proveedor, propone el precio (costo + margen) si no lo han cambiado a mano
+function vCosto(){const c=num(val('v-costo'));const p=document.getElementById('v-precio');if(p&&!p.dataset.tocado)p.value=c>0?c+MARGEN_ALIADO:'';vCalc();}
+function vCostoUnit(){const p=S.vProd;if(!p)return 0;return p.libre?num(val('v-costo')):(p.costo||0);}
+function vCalc(){
+  const p=num(val('v-precio')),c=Math.max(1,num(val('v-cant'))||1);
+  const d=val('v-tipo')==='Domicilio'?Math.max(0,num(val('v-dom'))):0;
+  const total=p*c+d;
+  const el=document.getElementById('v-tot');if(el)el.textContent=fmt(total);
+  const r=document.getElementById('v-resto');
+  if(r){const ef=num(val('v-ef'));r.textContent=ef>0&&ef<total?`Resto por ${val('v-pm2')}: ${fmt(total-ef)}`:ef>=total&&total>0?'⚠ El efectivo cubre todo: elige "Efectivo" como pago':`Escribe cuánto pagó en efectivo (total ${fmt(total)})`;}
+  const cu=vCostoUnit();
+  const pg=document.getElementById('v-pagar');if(pg)pg.textContent=fmt(cu*c);
+  const g=document.getElementById('v-gan');if(g){const gan=(p-cu)*c;g.textContent=fmt(gan);g.style.color=gan>=0?'#1F5014':'var(--red)';}
+}
+/* Pago del cliente: uno solo, o mixto (parte en efectivo y el resto por transferencia).
+   Devuelve las partes que entran a caja, o null si los montos no cuadran. */
+function partesPago(total){
+  const pago=val('v-pago');
+  if(pago!=='Mixto')return{etiqueta:pago,partes:[{pago,monto:total}]};
+  const ef=num(val('v-ef')),pm2=val('v-pm2');
+  if(ef<=0||ef>=total){toast(ef>=total?'El efectivo cubre todo: elige "Efectivo" como pago':'Escribe cuánto pagó en efectivo',false);return null;}
+  return{etiqueta:`Mixto: Efectivo ${fmt(ef)} + ${pm2} ${fmt(total-ef)}`,forma:'Mixto',partes:[{pago:'Efectivo',monto:ef},{pago:pm2,monto:total-ef}]};
+}
+// Comprobante solo para lo que no es efectivo
+async function compPartes(pp,desc){for(const x of pp.partes)if(esTransf(x.pago)&&!await pedirComp({tipo:'Venta',desc,monto:x.monto,pago:x.pago}))return false;return true;}
+const cajaPartes=(pp,desc)=>pp.partes.map(x=>dbPost('caja',{fecha:hoy(),tipo:'Venta',descripcion:desc,monto:x.monto,forma_pago:x.pago}));
+function reciboVenta({cliente,ref,talla,cant,pu,dom,total,pp,extra=''}){
+  const txt=`SOUTH TENNIS\n${'─'.repeat(26)}\nFecha:   ${hoy()}\nCliente: ${cliente}\nRef:     ${ref} T${talla}\nCant:    ${cant}\nPrecio:  ${fmt(pu)}\nSubtotal:${fmt(pu*cant)}`+(dom?`\nDomicilio:${fmt(dom)}`:'')+`\n\nTOTAL:   ${fmt(total)}\n`+pp.partes.map(x=>`Pago:    ${x.pago}${pp.partes.length>1?' '+fmt(x.monto):''}`).join('\n')+`\n${'─'.repeat(26)}\n¡Gracias por su compra!`;
+  S.recibo=txt;
+  const rc=document.getElementById('recibo');
+  if(rc)rc.innerHTML=`${extra}<div style="background:#F8F8F8;border-radius:8px;padding:.85rem;font-size:11px;white-space:pre-line;font-family:monospace;line-height:1.9;border:1px solid #E8E8E8;color:var(--txt);text-align:left">${esc(txt)}</div>
+  <div class="grid2" style="gap:8px;margin-top:8px">
+    <button class="btn btn-sm" onclick="navigator.clipboard?.writeText(S.recibo).then(()=>toast('Copiado'))"><i class="ti ti-copy"></i> Copiar</button>
+    <button class="btn btn-r btn-sm" onclick="goTo('vender')"><i class="ti ti-plus"></i> Nueva</button>
+  </div>`;
+}
+// Movimientos de caja de una venta (dos si el pago fue mixto), para anularla
+async function movsCajaVenta(v){
+  const rs=await dbGet('caja',`?tipo=eq.Venta&fecha=eq.${encodeURIComponent(v.fecha)}&descripcion=eq.${encodeURIComponent(`${v.cliente} — ${v.ref} T${v.talla}`)}&order=id.desc`)||[];
+  const uno=rs.find(r=>r.monto===v.total);
+  if(!String(v.forma_pago||'').startsWith('Mixto'))return uno?[uno]:[];
+  for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++)
+    if(rs[i].monto+rs[j].monto===v.total&&rs[i].forma_pago!==rs[j].forma_pago)return[rs[i],rs[j]];
+  return uno?[uno]:[];
+}
 async function regVenta(){
   const pSel=S.vProd;if(!pSel)return;
   if(pSel.aliado)return regVentaAliado();
-  const talla=S.vTalla;const cliente=document.getElementById('v-cli').value.trim()||'Cliente';
-  const cant=parseInt(document.getElementById('v-cant').value)||1;
-  const pu=parseInt(document.getElementById('v-precio').value)||0;
-  const pago=document.getElementById('v-pago').value;const tipo=document.getElementById('v-tipo').value;
-  const dom=parseInt(document.getElementById('v-dom')?.value)||0;
+  const talla=S.vTalla;const cliente=val('v-cli').trim()||'Cliente';
+  const cant=num(val('v-cant')),pu=num(val('v-precio'));
+  const tipo=val('v-tipo');
+  const dom=tipo==='Domicilio'?Math.max(0,num(val('v-dom'))):0;
   if(cant<1){toast('Cantidad inválida',false);return;}
   if(pu<=0){toast('El precio no puede ser $0',false);return;}
   if(pSel.cant<cant){toast('Stock insuficiente',false);return;}
   if(pSel.pc&&pu<pSel.pc&&!confirm(`Ojo: ${fmt(pu)} está por debajo del costo (${fmt(pSel.pc)}).\n¿Vender con pérdida?`))return;
-  const sub=pu*cant;const total=sub+dom;
-  if(!await pedirComp({tipo:'Venta',desc:`${cliente} — ${pSel.nombre} T${talla} x${cant}`,monto:total,pago}))return;
+  const total=pu*cant+dom;
+  const pp=partesPago(total);if(!pp)return;
+  const desc=`${cliente} — ${pSel.nombre} T${talla}`;
+  if(!await compPartes(pp,`${desc} x${cant}`))return;
   const btn=document.getElementById('btn-venta');if(btn){btn.disabled=true;btn.textContent='Guardando...';}
   const listo=()=>{if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-receipt"></i> Registrar venta';}};
   // 1) descontar stock de forma segura  2) guardar venta (si falla, se devuelve el stock)  3) caja y comisión
   const mv=await moverStock(pSel.id,-cant,`Venta a ${cliente}`);
   if(!mv.ok){listo();toast(mv.msg,false);if(mv.stock!=null)goTo('vender');return;}
-  const venta=await postVenta({fecha:hoy(),vendedor:S.session.usuario,cliente,ref:pSel.nombre,talla,cant,precio_unit:pu,total,forma_pago:pago,tipo_venta:tipo,domicilio:dom,descuento:'No'},mv.row.pc);
+  const venta=await postVenta({fecha:hoy(),vendedor:S.session.usuario,cliente,ref:pSel.nombre,talla,cant,precio_unit:pu,total,forma_pago:pp.forma||pp.etiqueta,tipo_venta:tipo,domicilio:dom,descuento:'No'},mv.row.pc);
   if(!venta){await moverStock(pSel.id,cant,'Reversión: la venta no se guardó');listo();toast('No se pudo guardar la venta. El stock quedó igual',false);return;}
   const ok=await Promise.all([
-    dbPost('caja',{fecha:hoy(),tipo:'Venta',descripcion:`${cliente} — ${pSel.nombre} T${talla}`,monto:total,forma_pago:pago}),
+    ...cajaPartes(pp,desc),
     dbPost('comisiones',{fecha:hoy(),vendedor:S.session.usuario,producto:pSel.nombre,bono:5000*cant}),
   ]);
   listo();
   if(ok.some(r=>!r))toast('Venta guardada, pero falló caja o comisión. Revísalos',false);
-  const txt=`SOUTH TENNIS\n${'─'.repeat(26)}\nFecha:   ${hoy()}\nCliente: ${cliente}\nRef:     ${pSel.nombre} T${talla}\nCant:    ${cant}\nPrecio:  ${fmt(pu)}\nSubtotal:${fmt(sub)}`+(dom?`\nDomicilio:${fmt(dom)}`:'')+`\n\nTOTAL:   ${fmt(total)}\nPago:    ${pago}\n${'─'.repeat(26)}\n¡Gracias por su compra!`;
-  S.recibo=txt;
-  const rc=document.getElementById('recibo');
-  if(rc)rc.innerHTML=`<div style="background:#F8F8F8;border-radius:8px;padding:.85rem;font-size:11px;white-space:pre-line;font-family:monospace;line-height:1.9;border:1px solid #E8E8E8;color:var(--txt);text-align:left">${esc(txt)}</div>
-  <div class="grid2" style="gap:8px;margin-top:8px">
-    <button class="btn btn-sm" onclick="navigator.clipboard?.writeText(S.recibo).then(()=>toast('Copiado'))"><i class="ti ti-copy"></i> Copiar</button>
-    <button class="btn btn-r btn-sm" onclick="goTo('vender')"><i class="ti ti-plus"></i> Nueva</button>
-  </div>`;
+  reciboVenta({cliente,ref:pSel.nombre,talla,cant,pu,dom,total,pp});
   S.vProd=null;if(!ok.some(r=>!r))toast(mv.row.cant===0?`Venta guardada ✓ — ${pSel.nombre} T${talla} quedó AGOTADO`:'Venta guardada ✓');
 }
 
@@ -1220,9 +1290,9 @@ async function delVenta(id){
   // Venta de bodega aliada: no hay stock propio que devolver; se quita su ingreso y el pago a la bodega
   if(v.tipo_venta==='Aliado'){
     if(!confirm(`¿Anular la venta de ${v.ref} T${v.talla} a ${v.cliente}?\n\nSe quitan de caja el ingreso (${fmt(v.total)}) y el pago a la bodega, y la comisión.\nDevuelve el par a la bodega.`))return;
-    const mov=S.caja.find(r=>r.tipo==='Venta'&&r.fecha===v.fecha&&r.monto===v.total&&r.descripcion===`${v.cliente} — ${v.ref} T${v.talla}`);
+    const movs=await movsCajaVenta(v),mov=movs.length>0;
     const comp=S.caja.find(r=>r.tipo==='Gasto'&&r.fecha===v.fecha&&(r.descripcion||'').startsWith(`Compra: ${v.ref} T${v.talla} x${v.cant} (`));
-    if(mov)await dbDel('caja',`?id=eq.${mov.id}`);
+    for(const m of movs)await dbDel('caja',`?id=eq.${m.id}`);
     if(comp)await dbDel('caja',`?id=eq.${comp.id}`);
     const com=await dbGet('comisiones',`?vendedor=eq.${encodeURIComponent(v.vendedor)}&producto=eq.${encodeURIComponent(v.ref)}&fecha=eq.${encodeURIComponent(v.fecha)}&limit=1`);
     if(com&&com[0])await dbDel('comisiones',`?id=eq.${com[0].id}`);
@@ -1244,9 +1314,9 @@ async function delVenta(id){
   const rows=await buscarInv(v.ref,v.talla);
   if(rows[0]){const mv=await moverStock(rows[0].id,v.cant||0,`Venta anulada (${v.cliente})`);if(!mv.ok)toast(mv.msg+' — ajusta el stock a mano',false);}
   else toast(`${v.ref} T${v.talla} no está en inventario: agrégalo a mano`,false);
-  const mov=await dbGet('caja',`?tipo=eq.Venta&fecha=eq.${encodeURIComponent(v.fecha)}&monto=eq.${v.total}&descripcion=eq.${encodeURIComponent(`${v.cliente} — ${v.ref} T${v.talla}`)}&limit=1`);
-  const enCaja=!!(mov&&mov[0]);
-  if(enCaja)await dbDel('caja',`?id=eq.${mov[0].id}`);
+  const movs=await movsCajaVenta(v);
+  const enCaja=movs.length>0;
+  for(const m of movs)await dbDel('caja',`?id=eq.${m.id}`);
   const com=await dbGet('comisiones',`?vendedor=eq.${encodeURIComponent(v.vendedor)}&producto=eq.${encodeURIComponent(v.ref)}&fecha=eq.${encodeURIComponent(v.fecha)}&limit=1`);
   if(com&&com[0])await dbDel('comisiones',`?id=eq.${com[0].id}`);
   await dbDel('ventas',`?id=eq.${id}`);
@@ -2039,51 +2109,50 @@ async function delRefAli(ri){
   if(await dbDel('aliados',`?bodega=eq.${encodeURIComponent(x.bodega)}&nombre=eq.${encodeURIComponent(x.nombre)}`)){toast('Eliminado');goTo('aliados');}
 }
 function selAli(id){const a=(S.aliados||[]).find(x=>x.id===id);S.vProd=a?{...a,aliado:true}:null;document.getElementById('mc').innerHTML=renderPage();}
-// Venta de un par que está en una bodega aliada: no toca el inventario propio.
-// Queda la venta (con el costo de la bodega), su ingreso en caja, la comisión y el pago a la bodega
-// (o la deuda con el proveedor si se le paga después).
+// Venta de un par que está en una bodega aliada o con otro proveedor local: no toca el inventario propio.
+// Queda la venta (con el costo del proveedor), el ingreso del cliente en caja, la comisión
+// y el pago al proveedor (enseguida desde caja, o como deuda con el proveedor si se le paga después).
 async function regVentaAliado(){
-  const a=S.vProd;const talla=a.talla;
+  const a=S.vProd;const libre=!!a.libre;
+  const nombre=libre?val('v-ref').trim().toUpperCase().replace(/\s+/g,' '):a.nombre;
+  const talla=libre?Number(val('v-tal')):a.talla;
+  const bodega=libre?val('v-prov').trim().toUpperCase().replace(/\s+/g,' '):a.bodega;
+  const costo=libre?num(val('v-costo')):(a.costo||0);
   const cliente=val('v-cli').trim()||'Cliente';
   const cant=num(val('v-cant')),pu=num(val('v-precio'));
-  const pago=val('v-pago'),tipo=val('v-tipo');
+  const tipo=val('v-tipo');
   const dom=tipo==='Domicilio'?Math.max(0,num(val('v-dom'))):0;
+  const pb=val('v-pprov')||'Efectivo';
+  if(libre&&(!nombre||!talla||talla<=0)){toast('Escribe la referencia y la talla',false);return;}
+  if(libre&&!bodega){toast('Escribe a qué proveedor se le compra',false);return;}
+  if(costo<=0){toast('Escribe cuánto nos cuesta el par',false);return;}
   if(cant<1){toast('Cantidad inválida',false);return;}
   if(pu<=0){toast('El precio no puede ser $0',false);return;}
-  if(pu<a.costo&&!confirm(`Ojo: ${fmt(pu)} está por debajo del costo de la bodega (${fmt(a.costo)}).\n¿Vender con pérdida?`))return;
-  if(!confirm(`¿Ya confirmaste con ${a.bodega} que tiene ${a.nombre} T${talla}${cant>1?' x'+cant:''}?`))return;
-  const total=pu*cant+dom,costoT=a.costo*cant;
-  if(!await pedirComp({tipo:'Venta',desc:`${cliente} — ${a.nombre} T${talla} x${cant}`,monto:total,pago}))return;
-  const CRED='Le pago después (suma a deuda proveedor)';
-  const pb=await elegir(`¿Cómo le pagas ${fmt(costoT)} a ${a.bodega}?`,[...PAGOS,CRED],`${a.nombre} T${talla} x${cant}`);
-  if(!pb)return;
-  const desc=`Compra: ${a.nombre} T${talla} x${cant} (${a.bodega})`;
-  if(pb!==CRED&&!await pedirComp({tipo:'Gasto',desc,monto:costoT,pago:pb}))return;
+  if(pu<costo&&!confirm(`Ojo: ${fmt(pu)} está por debajo de lo que cuesta (${fmt(costo)}).\n¿Vender con pérdida?`))return;
+  const total=pu*cant+dom,costoT=costo*cant;
+  const pp=partesPago(total);if(!pp)return;
+  if(!confirm(`¿Ya confirmaste con ${bodega} que tiene ${nombre} T${talla}${cant>1?' x'+cant:''}?\n\nHay que pagarle ${fmt(costoT)}${pb==='CRED'?' (queda como deuda)':' en '+pb}.`))return;
+  const desc=`${cliente} — ${nombre} T${talla}`;
+  if(!await compPartes(pp,`${desc} x${cant}`))return;
+  const descComp=`Compra: ${nombre} T${talla} x${cant} (${bodega})`;
+  if(pb!=='CRED'&&!await pedirComp({tipo:'Gasto',desc:descComp,monto:costoT,pago:pb}))return;
   const btn=document.getElementById('btn-venta');if(btn){btn.disabled=true;btn.textContent='Guardando...';}
   const listo=()=>{if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-receipt"></i> Registrar venta';}};
-  const v=await postVenta({fecha:hoy(),vendedor:S.session.usuario,cliente,ref:a.nombre,talla,cant,precio_unit:pu,total,forma_pago:pago,tipo_venta:'Aliado',domicilio:dom,descuento:'No'},a.costo);
+  const v=await postVenta({fecha:hoy(),vendedor:S.session.usuario,cliente,ref:nombre,talla,cant,precio_unit:pu,total,forma_pago:pp.forma||pp.etiqueta,tipo_venta:'Aliado',domicilio:dom,descuento:'No'},costo);
   if(!v){listo();toast('No se pudo guardar la venta. Revisa la conexión',false);return;}
   const ok=await Promise.all([
-    dbPost('caja',{fecha:hoy(),tipo:'Venta',descripcion:`${cliente} — ${a.nombre} T${talla}`,monto:total,forma_pago:pago}),
-    dbPost('comisiones',{fecha:hoy(),vendedor:S.session.usuario,producto:a.nombre,bono:5000*cant}),
-    pb!==CRED?dbPost('caja',{fecha:hoy(),tipo:'Gasto',descripcion:desc,monto:costoT,forma_pago:pb})
+    ...cajaPartes(pp,desc),
+    dbPost('comisiones',{fecha:hoy(),vendedor:S.session.usuario,producto:nombre,bono:5000*cant}),
+    pb!=='CRED'?dbPost('caja',{fecha:hoy(),tipo:'Gasto',descripcion:descComp,monto:costoT,forma_pago:pb})
       :(async()=>{const c=await cfgActual();if(!c)return null;const d=(c.deuda_proveedor||0)+costoT;const r=await dbPatch('config',{deuda_proveedor:d},`?id=eq.${c.id}`);if(r)S.cfg.deuda_proveedor=d;return r;})(),
   ]);
   listo();
-  const txt=`SOUTH TENNIS\n${'─'.repeat(26)}\nFecha:   ${hoy()}\nCliente: ${cliente}\nRef:     ${a.nombre} T${talla}\nCant:    ${cant}\nPrecio:  ${fmt(pu)}\nSubtotal:${fmt(pu*cant)}`+(dom?`\nDomicilio:${fmt(dom)}`:'')+`\n\nTOTAL:   ${fmt(total)}\nPago:    ${pago}\n${'─'.repeat(26)}\n¡Gracias por su compra!`;
-  S.recibo=txt;
-  const rc=document.getElementById('recibo');
-  if(rc)rc.innerHTML=`<div style="background:#FFF3E0;border-radius:8px;padding:8px;font-size:12px;color:#E65100;margin-bottom:8px;text-align:left">📦 Recoger en <b>${esc(a.bodega)}</b>: ${esc(a.nombre)} T${talla} x${cant}</div>
-  <div style="background:#F8F8F8;border-radius:8px;padding:.85rem;font-size:11px;white-space:pre-line;font-family:monospace;line-height:1.9;border:1px solid #E8E8E8;color:var(--txt);text-align:left">${esc(txt)}</div>
-  <div class="grid2" style="gap:8px;margin-top:8px">
-    <button class="btn btn-sm" onclick="navigator.clipboard?.writeText(S.recibo).then(()=>toast('Copiado'))"><i class="ti ti-copy"></i> Copiar</button>
-    <button class="btn btn-r btn-sm" onclick="goTo('vender')"><i class="ti ti-plus"></i> Nueva</button>
-  </div>`;
+  reciboVenta({cliente,ref:nombre,talla,cant,pu,dom,total,pp,extra:`<div style="background:#FFF3E0;border-radius:8px;padding:8px;font-size:12px;color:#E65100;margin-bottom:8px;text-align:left">📦 Recoger en <b>${esc(bodega)}</b>: ${esc(nombre)} T${talla} x${cant}<br>💰 ${pb==='CRED'?'Le debes':'Pagado'} ${fmt(costoT)}${pb==='CRED'?'':' en '+esc(pb)}</div>`});
   S.vProd=null;
-  if(ok.some(r=>!r))toast('Venta guardada, pero falló caja, comisión o el pago a la bodega. Revísalos',false);
-  else toast('Venta guardada ✓ Recoge el par en '+a.bodega);
-  // si era el último par de la bodega, deja de salir en el catálogo
-  if(confirm(`¿Era el último par de ${a.nombre} T${talla} que tenía ${a.bodega}?\n\nAceptar = deja de salir en el catálogo`))await dbPatch('aliados',{activo:false},`?id=eq.${a.id}`);
+  if(ok.some(r=>!r))toast('Venta guardada, pero falló caja, comisión o el pago al proveedor. Revísalos',false);
+  else toast(`Venta guardada ✓ Págale ${fmt(costoT)} a ${bodega} y recoge el par`);
+  // si era el último par de la bodega aliada, deja de salir en el catálogo
+  if(!libre&&a.id&&confirm(`¿Era el último par de ${nombre} T${talla} que tenía ${bodega}?\n\nAceptar = deja de salir en el catálogo`))await dbPatch('aliados',{activo:false},`?id=eq.${a.id}`);
 }
 
 /* ══ PEDIDOS PROVEEDOR ══ */
