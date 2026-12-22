@@ -292,6 +292,13 @@ textarea.inp{min-height:70px;resize:vertical}
 .upl{border:2px dashed var(--ink);background:#fff;padding:14px;text-align:center;cursor:pointer;display:block;margin-bottom:12px}
 .upl b{font-family:var(--mono);font-size:13px}
 .upl img{max-height:180px;margin:10px auto 0;border:1.5px solid var(--ink)}
+.ok-dat{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;margin:4px 0 8px;cursor:pointer}
+.ok-dat input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--red);margin-top:1px}
+.ok-dat a{color:var(--ink);font-weight:700}
+.aviso{position:fixed;left:14px;right:84px;bottom:14px;max-width:460px;z-index:24;background:var(--ink);color:#fff;border:2px solid #000;box-shadow:4px 4px 0 var(--red);padding:12px 14px;font-size:13px;line-height:1.5;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.aviso[hidden]{display:none}
+.aviso a{color:#fff;font-weight:700}
+.aviso button{background:var(--red);color:#fff;border:2px solid #fff;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.06em;padding:7px 12px;text-transform:uppercase}
 .err{color:var(--red);font-weight:600;font-size:14px;min-height:20px;margin-bottom:6px}
 .ok-box{text-align:center;padding:10px 0}
 .ok-box .code{font-family:var(--disp);font-size:46px;letter-spacing:.08em;background:var(--yel);border:2px solid var(--ink);display:inline-block;padding:4px 18px;margin:10px 0}
@@ -470,6 +477,7 @@ textarea.inp{min-height:70px;resize:vertical}
       <p><b>Envíos nacionales:</b> se pagan por transferencia.</p>
       <p><b>Contra entrega:</b> solo en Montería, para productos con entrega inmediata.</p>
       <p><a href="politicas.html" style="color:#fff;font-weight:700">Políticas de cambio y devolución →</a></p>
+      <p><a href="privacidad.html" style="color:#fff;font-weight:700">Privacidad, datos y cookies →</a></p>
     </div>
   </div>
 </section>
@@ -478,9 +486,14 @@ textarea.inp{min-height:70px;resize:vertical}
   <div class="wrap">
     <img class="f-logo" src="img/logo-south-blanco.svg" alt="South Tennis" width="138" height="64" loading="lazy" style="flex-basis:100%;max-width:138px">
     <span>© <span id="year"></span> South Tennis · Montería</span>
-    <span><a href="catalogo.html">Catálogo</a> · <a href="politicas.html">Políticas</a></span>
+    <span><a href="catalogo.html">Catálogo</a> · <a href="politicas.html">Cambios y devoluciones</a> · <a href="privacidad.html">Privacidad y cookies</a></span>
   </div>
 </footer>
+
+<div class="aviso" id="aviso" role="region" aria-label="Aviso de privacidad" hidden>
+  <span>🍪 No usamos cookies de publicidad. Solo guardamos tu carrito en este celular. <a href="privacidad.html">Ver más</a></span>
+  <button id="aviso-ok">Entendido</button>
+</div>
 
 <a class="wa" id="wa-fab" href="#" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.8 5 2.1.9 3 1 4 .8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5l-.5-.3z"/></svg>
@@ -569,6 +582,11 @@ const saveCart=()=>{try{localStorage.setItem('st_tienda_cart',JSON.stringify(car
 $('year').textContent=new Date().getFullYear();
 $('wa-fab').href=$('wa-vis').href=waUrl('Hola South Tennis, vengo de la tienda web.');
 
+// Casilla de autorización de datos (Ley 1581 de 2012), obligatoria para pedir o consultar
+const acepta=id=>`<label class="ok-dat" for="${id}"><input type="checkbox" id="${id}" ${form.acepto?'checked':''}><span>Acepto el tratamiento de mis datos según la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a> y las <a href="politicas.html" target="_blank" rel="noopener">políticas de cambio</a>.</span></label>`;
+// Aviso de privacidad: se muestra una sola vez por dispositivo
+try{if(!localStorage.getItem('st_aviso_ok'))$('aviso').hidden=false}catch(e){}
+$('aviso-ok').onclick=()=>{$('aviso').hidden=true;try{localStorage.setItem('st_aviso_ok','1')}catch(e){}};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)}
 
 /* ── datos ── */
@@ -832,7 +850,7 @@ const subtotal=()=>cart.reduce((a,c)=>a+c.qty*c.precio,0);
 const hayPedido=()=>cart.some(c=>c.tipo==='pedido');
 function renderCartCount(){$('cart-n').textContent=nItems()}
 
-let paso='carrito',form={cliente:'',telefono:'',entrega:'Recoger en tienda',ciudad:'',direccion:'',notas:'',pago:'Transferencia',empaque:'Bolsa de papel'},compFile=null,compUrl='',enviando=false;
+let paso='carrito',form={cliente:'',telefono:'',entrega:'Recoger en tienda',ciudad:'',direccion:'',notas:'',pago:'Transferencia',empaque:'Bolsa de papel',acepto:false},compFile=null,compUrl='',enviando=false;
 try{const f=JSON.parse(localStorage.getItem('st_tienda_cliente')||'null');if(f)Object.assign(form,{cliente:f.cliente||'',telefono:f.telefono||''})}catch(e){}
 
 function abrirCarrito(){paso='carrito';pintarDrawer();abrir($('drawer'))}
@@ -910,8 +928,10 @@ function pintarDrawer(){
     F.innerHTML=`${env?`<div class="sub"><span>Productos</span><span>${fmt(subtotal())}</span></div><div class="sub"><span>Envío</span><span>${fmt(env)}</span></div>`:''}
       <div class="tot"><span>TOTAL</span><span>${fmt(total)}</span></div>
       ${form.entrega==='Envío nacional'&&!env?`<p class="legend" style="margin:-6px 0 8px">El flete lo pagas a la transportadora al recibir.</p>`:''}
+      ${acepta('f-ok')}
       <p class="err" id="f-err" role="alert"></p>
       <button class="add" id="confirmar" ${enviando?'disabled':''}>${enviando?'Enviando…':'Confirmar pedido'}</button>`;
+    $('f-ok').onchange=e=>{form.acepto=e.target.checked};
     $('confirmar').onclick=()=>{leer();confirmar()};
     return;
   }
@@ -957,6 +977,7 @@ async function confirmar(){
   if(form.entrega==='Envío nacional'&&form.ciudad.length<3)return err('Escribe la ciudad y el departamento');
   if(form.entrega!=='Recoger en tienda'&&form.direccion.length<5)return err('Escribe la dirección de entrega');
   if(form.pago==='Transferencia'&&!compFile)return err('Sube la foto del comprobante de la transferencia');
+  if(!form.acepto)return err('Marca la casilla para aceptar el tratamiento de tus datos');
   enviando=true;pintarDrawer();
   try{
     let comprobante=null;
@@ -1016,10 +1037,12 @@ function pintarConsulta(){
     <input class="inp" id="c-tel" type="tel" inputmode="numeric" autocomplete="tel" value="${esc(form.telefono)}">
     <label class="flbl" for="c-not">Algo más (opcional)</label>
     <textarea class="inp" id="c-not" placeholder="Color, si es para dama o caballero…" maxlength="300">${esc(cons.notas)}</textarea>
+    ${acepta('c-ok')}
     <p class="err" id="c-err" role="alert"></p>
     <button class="add" id="c-go" ${cons.enviando?'disabled':''}>${cons.enviando?'Enviando…':'Enviar consulta'}</button>`;
   const leer=()=>{cons.talla=$('c-tal').value;cons.ref=$('c-ref').value.trim();cons.notas=$('c-not').value.trim();form.cliente=$('c-nom').value.trim();form.telefono=$('c-tel').value.trim();};
   $('c-foto').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;leer();toast('Procesando foto…');cons.foto=await reducir(f);if(cons.url)URL.revokeObjectURL(cons.url);cons.url=URL.createObjectURL(cons.foto);pintarConsulta()};
+  $('c-ok').onchange=e=>{form.acepto=e.target.checked};
   $('c-go').onclick=()=>{leer();enviarConsulta()};
 }
 async function enviarConsulta(){
@@ -1030,6 +1053,7 @@ async function enviarConsulta(){
   if(!cons.talla)return err('Elige tu talla');
   if(form.cliente.length<3)return err('Escribe tu nombre');
   if(!/^3\d{9}$/.test(tel))return err('Escribe tu celular de 10 dígitos');
+  if(!form.acepto)return err('Marca la casilla para aceptar el tratamiento de tus datos');
   cons.enviando=true;pintarConsulta();
   try{
     const d=new Date();
