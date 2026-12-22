@@ -292,6 +292,15 @@ textarea.inp{min-height:70px;resize:vertical}
 .upl{border:2px dashed var(--ink);background:#fff;padding:14px;text-align:center;cursor:pointer;display:block;margin-bottom:12px}
 .upl b{font-family:var(--mono);font-size:13px}
 .upl img{max-height:180px;margin:10px auto 0;border:1.5px solid var(--ink)}
+.nov{padding-bottom:8px}
+.nov-r{display:grid;grid-auto-flow:column;grid-auto-columns:min(70%,230px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 4px 14px 2px;scrollbar-width:thin}
+.nov-r .card{scroll-snap-align:start}
+.nv .ph{width:100%;border:0;border-bottom:2px solid var(--ink);padding:0;cursor:zoom-in}
+.b-new{background:var(--red);color:#fff;border-color:var(--ink)}
+.nv-n{position:absolute;right:8px;bottom:8px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 7px}
+.nv-v{font-family:var(--mono);font-size:11px;color:var(--mute);margin-bottom:8px}
+.nv-wa{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:40px;background:#25D366;color:#fff;border:2px solid var(--ink);font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.nv-wa:hover{background:#1ebe5b}
 .rep{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:8px;border-left:3px solid var(--red);padding-left:8px}
 .rep a{color:var(--ink);font-weight:700}
 footer .legal{flex-basis:100%;font-size:11.5px;line-height:1.55;color:#a9a39c;border-top:1px solid #4a4640;padding-top:12px;margin-top:4px}
@@ -398,6 +407,13 @@ footer .legal b{color:#fff}
 <section class="hot" id="hot" hidden aria-labelledby="hot-t">
   <div class="wrap sec-h"><h2 id="hot-t">Disponibles hoy</h2><p>Toca uno para ver tallas</p></div>
   <div class="rail" id="rail-w"><div class="rail-t" id="rail"></div></div>
+</section>
+
+<section class="nov" id="nov" hidden aria-labelledby="nov-t">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="nov-t">Novedades bajo pedido</h2><p>Recién llegadas del proveedor · pregúntanos el precio por WhatsApp</p></div>
+    <div class="nov-r" id="nov-r"></div>
+  </div>
 </section>
 
 <section class="story" aria-labelledby="story-t">
@@ -599,11 +615,13 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 async function cargar(){
   loadErr=false;
   try{
-    const[ri,ra,rc]=await Promise.all([
+    const[ri,ra,rc,rn]=await Promise.all([
       fetch(`${SB}/rest/v1/inventario?select=id,nombre,talla,genero,cant,precio,foto_url&order=nombre,talla`,{headers:H}),
       fetch(`${SB}/rest/v1/aliados?select=id,nombre,talla,genero,foto_url&order=nombre,talla`,{headers:H}).catch(()=>null),
       fetch(`${SB}/rest/v1/tienda_config?select=*&limit=1`,{headers:H}).catch(()=>null),
+      fetch(`${SB}/rest/v1/novedades?select=id,grupo,nombre,tallas,foto,vence&order=created_at.desc,id.asc&limit=300`,{headers:H}).catch(()=>null),
     ]);
+    novedades=armarNov(rn&&rn.ok?await rn.json():[]);
     if(!ri.ok)throw new Error('inventario '+ri.status);
     const inv=await ri.json();
     const ali=ra&&ra.ok?await ra.json():[];
@@ -614,6 +632,39 @@ async function cargar(){
   }catch(e){console.error(e);loadErr=true;}
   document.querySelectorAll('.dias').forEach(el=>el.textContent=cfg.dias_pedido||'unos días');
   syncCart();render();renderCartCount();
+}
+
+/* ── Novedades bajo pedido: fotos del proveedor que se publican 10 días desde el bot de Telegram (novedades.sql) ── */
+let novedades=[];
+const urlNov=f=>`${SB}/storage/v1/object/public/novedades/${String(f).split('/').map(encodeURIComponent).join('/')}`;
+function armarNov(rows){
+  const g=new Map();
+  for(const r of rows){
+    let n=g.get(r.grupo);
+    if(!n){n={grupo:r.grupo,nombre:r.nombre,tallas:[],fotos:[],vence:r.vence};g.set(r.grupo,n)}
+    n.fotos.push(urlNov(r.foto));
+    for(const t of r.tallas||[])if(!n.tallas.includes(t))n.tallas.push(t);
+  }
+  return[...g.values()].map(n=>({...n,tallas:n.tallas.sort((a,b)=>a-b)}));
+}
+const waNov=n=>waUrl(`Hola South Tennis, vi en la tienda web esta novedad bajo pedido: ${n.nombre}${talla!=null?' en talla '+talla:''}. ¿Qué precio tiene? Foto: ${n.fotos[0]}`);
+function pintarNov(){
+  const list=novedades.filter(n=>talla==null||!n.tallas.length||n.tallas.includes(talla));
+  $('nov').hidden=!list.length;
+  if(!list.length)return;
+  $('nov-r').innerHTML=list.map((n,i)=>{
+    const sz=n.tallas.length?'Tallas '+n.tallas.join(' · '):'Consulta tallas';
+    const hasta=new Date(n.vence).toLocaleDateString('es-CO',{day:'numeric',month:'short'});
+    return`<article class="card nv rv" style="--d:${(i%4)*.06}s">
+      <button class="ph" data-i="${i}" aria-label="Ver fotos de ${esc(n.nombre)}"><img src="${esc(n.fotos[0])}" alt="${esc(n.nombre)}" loading="lazy"><span class="badge b-new">Nuevo · bajo pedido</span>${n.fotos.length>1?`<span class="nv-n">${n.fotos.length} fotos</span>`:''}</button>
+      <div class="info"><span class="nm">${esc(n.nombre)}</span><span class="sz">${sz}</span><span class="nv-v">Disponible hasta el ${hasta}</span>
+      <a class="nv-wa" href="${waNov(n)}" target="_blank" rel="noopener">Preguntar precio</a></div></article>`}).join('');
+  $('nov-r').onclick=e=>{
+    const b=e.target.closest('.ph');if(!b)return;
+    const n=list[+b.dataset.i];
+    verFotos(n.fotos.map(src=>({src,alt:n.nombre,cap:`${n.nombre} · ${n.tallas.length?'tallas '+n.tallas.join(', '):'consulta tallas'} · bajo pedido`,wa:waNov(n)})),0);
+  };
+  revelar($('nov-r'));
 }
 
 // Agrupa por referencia: tallas para entrega inmediata (stock propio, bodegas aliadas y SIEMPRE) y tallas bajo pedido
@@ -665,6 +716,7 @@ function render(){
   const L=$('lista');
   if(loadErr){L.innerHTML=`<div class="state">No pudimos cargar los zapatos. Revisa tu conexión.<br><button class="chip" id="retry">Reintentar</button></div>`;$('retry').onclick=cargar;return}
   if(!loaded)return;
+  pintarNov();
   let list=prods.filter(p=>(genero==='TODOS'||p.gen===genero||p.gen==='MIXTO')&&(!q||p.nombre.includes(norm(q))));
   if(talla!=null)list=list.filter(p=>p.tallas.includes(talla));
   if(!list.length){
@@ -776,7 +828,7 @@ function pintarFoto(){
   $('lb-sc').classList.remove('z');$('lb-sc').scrollTo(0,0);
   $('lb-img').src=f.src;$('lb-img').alt=f.alt||'';
   $('lb-cap').textContent=f.cap||'';
-  $('lb-act').innerHTML=f.n&&byName.has(f.n)?`<button class="chip" id="lb-go">Ver tallas y precio</button>`:'';
+  $('lb-act').innerHTML=f.wa?`<a class="chip" href="${f.wa}" target="_blank" rel="noopener">Preguntar precio</a>`:f.n&&byName.has(f.n)?`<button class="chip" id="lb-go">Ver tallas y precio</button>`:'';
   if($('lb-go'))$('lb-go').onclick=()=>{const n=f.n;cerrarFoto();abrirProd(n)};
   $('lb-p').hidden=$('lb-n').hidden=fotosLb.length<2;
 }

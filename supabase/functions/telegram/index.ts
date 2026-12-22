@@ -9,6 +9,8 @@
 //      saldoDe() del sistema: saldo base de config + movimientos de caja posteriores.
 //
 // Comandos en Telegram:  /caja  (saldo y resumen de hoy)   /start  (muestra el chat id)
+//   /novedades  /quitar_N  /renovar_N  (fotos bajo pedido de la tienda web, ver novedades.sql)
+// Una FOTO con texto "Nombre · tallas" se publica 10 días en la tienda (sección Novedades bajo pedido).
 //
 // Secretos (Supabase > Edge Functions > Secrets):
 //   TG_TOKEN    token que da @BotFather
@@ -352,11 +354,133 @@ async function resumenCaja(chat: number) {
   return decir(chat, t);
 }
 
+// ===== Novedades bajo pedido (novedades.sql): fotos del proveedor que se publican 10 días en la tienda =====
+const DIAS_NOV = 10;
+const TALLA_MIN = 33, TALLA_MAX = 47;
+const esTalla = (n: number) => n >= TALLA_MIN && n <= TALLA_MAX;
+const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es-CO", { timeZone: TZ, day: "numeric", month: "short" });
+
+// "Jordan 4 negro · 38-42"  "AF1 blanco tallas 36 37 38"  "Samba\n36 al 40"  → { nombre, tallas }
+function leerTexto(t: string) {
+  const limpio = t.replace(/\s+/g, " ").trim();
+  const tallas = new Set<number>();
+  const rango = /\b(\d{2})(?:[.,]5)?\s*(?:-|–|a|al|hasta)\s*(\d{2})(?:[.,]5)?\b/gi;
+  let primera = -1;
+  for (const m of limpio.matchAll(rango)) {
+    const a = +m[1], b = +m[2];
+    if (!esTalla(a) || !esTalla(b) || b < a) continue;
+    for (let x = a; x <= b; x++) tallas.add(x);
+    if (primera < 0 || m.index! < primera) primera = m.index!;
+  }
+  for (const m of limpio.matchAll(/\b(\d{2})(?:[.,]5)?\b/g)) {
+    if (!esTalla(+m[1])) continue;
+    tallas.add(+m[1]);
+    if (primera < 0 || m.index! < primera) primera = m.index!;
+  }
+  // El nombre es lo que va antes del primer separador (· | salto de línea) o antes de la primera talla
+  const sep = t.split(/[·|\n•]/)[0].replace(/\s+/g, " ").trim();
+  let nombre = sep && sep.length < limpio.length ? sep : (primera >= 0 ? limpio.slice(0, primera) : limpio);
+  nombre = nombre.replace(/\b(tallas?|tlls?|disponibles?|t)\s*:?\s*$/i, "").replace(/[\s·|:,\-–]+$/, "").trim();
+  if (!nombre) nombre = limpio.replace(rango, "").replace(/\b\d{2}\b/g, "").replace(/\s+/g, " ").trim();
+  return { nombre: nombre.slice(0, 80), tallas: [...tallas].sort((a, b) => a - b) };
+}
+const textoTallas = (ts: number[]) => {
+  if (!ts.length) return "tallas por confirmar";
+  const seguido = ts.every((x, i) => i === 0 || x === ts[i - 1] + 1);
+  return seguido && ts.length > 2 ? `tallas ${ts[0]} a ${ts[ts.length - 1]}` : "tallas " + ts.join(", ");
+};
+
+// Baja la foto de Telegram y la sube al bucket público "novedades"
+async function subirFotoNovedad(fileId: string, nombreArchivo: string) {
+  const f = await tg("getFile", { file_id: fileId });
+  if (!f.ok) throw new Error("Telegram no entregó la foto (si la mandaste como archivo, debe pesar menos de 5 MB)");
+  const img = await fetch(`https://api.telegram.org/file/bot${TG}/${f.result.file_path}`);
+  if (!img.ok) throw new Error("No pude descargar la foto de Telegram");
+  const d = new Date();
+  const ruta = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}/${nombreArchivo}.jpg`;
+  const up = await fetch(`${SB}/storage/v1/object/novedades/${ruta}`, {
+    method: "POST",
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "image/jpeg", "x-upsert": "true" },
+    body: await img.arrayBuffer(),
+  });
+  if (!up.ok) throw new Error(`No pude guardar la foto (${up.status}) ${(await up.text()).slice(0, 120)}`);
+  return ruta;
+}
+
+// Borra las novedades vencidas hace más de 5 días (filas y fotos), para no llenar el almacenamiento
+async function limpiarNovedades() {
+  const viejas = await sb(`novedades?select=id,foto&vence=lt.${new Date(Date.now() - 5 * 864e5).toISOString()}&limit=200`) || [];
+  if (!viejas.length) return;
+  await fetch(`${SB}/storage/v1/object/novedades`, {
+    method: "DELETE", headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ prefixes: viejas.map((v) => v.foto) }),
+  });
+  await sb(`novedades?id=in.(${viejas.map((v) => v.id).join(",")})`, "DELETE");
+}
+
+async function recibirFoto(msg: Row, quien: string) {
+  const chat = msg.chat.id;
+  const caption = String(msg.caption || "").trim();
+  const grupo = msg.media_group_id ? "g" + msg.media_group_id : `m${chat}_${msg.message_id}`;
+  // Foto suelta sin texto: no sabemos qué es
+  if (!caption && !msg.media_group_id) {
+    return decir(chat, "📸 Para publicarla en la tienda mándala con el <b>nombre y las tallas</b> en el texto de la foto. Ejemplo:\n<code>Jordan 4 negro · 38-42</code>");
+  }
+  const fileId = msg.photo ? msg.photo[msg.photo.length - 1].file_id : msg.document.file_id;
+  const ruta = await subirFotoNovedad(fileId, `${chat}_${msg.message_id}`);
+  const datos = caption ? leerTexto(caption) : null;
+  const vence = new Date(Date.now() + DIAS_NOV * 864e5).toISOString();
+  const fila: Row = { grupo, foto: ruta, vence, tg: `${chat}:${msg.message_id}`, quien, nombre: datos?.nombre ?? null, tallas: datos?.tallas ?? [] };
+  const r = await sb("novedades?on_conflict=tg", "POST", fila, "return=representation,resolution=ignore-duplicates");
+  // Las fotos de un álbum llegan casi al tiempo y solo una trae el texto. Cada una guarda su fila
+  // PRIMERO y después busca a la otra, así nunca queda una foto sin nombre.
+  if (!datos) {
+    const her = (await sb(`novedades?select=nombre,tallas,vence&grupo=eq.${grupo}&nombre=not.is.null&limit=1`) || [])[0];
+    if (her) await sb(`novedades?tg=eq.${encodeURIComponent(fila.tg)}&nombre=is.null`, "PATCH", { nombre: her.nombre, tallas: her.tallas, vence: her.vence });
+    return; // solo responde la foto que trae el texto
+  }
+  await sb(`novedades?grupo=eq.${grupo}&nombre=is.null`, "PATCH", { nombre: datos.nombre, tallas: datos.tallas, vence });
+  const id = r && r[0] ? r[0].id : "";
+  if (!id) return; // mensaje repetido por Telegram
+  limpiarNovedades().catch((e) => console.error("limpiar novedades", e));
+  return decir(chat, `✅ <b>Publicada en la tienda</b> hasta el ${fechaCorta(vence)}\n👟 ${h(datos.nombre)}\n📏 ${textoTallas(datos.tallas)}` +
+    (datos.tallas.length ? "" : "\n⚠️ No encontré tallas en el texto; en la tienda saldrá «consulta tallas».") +
+    `\n\nQuitarla: /quitar_${id}\n10 días más: /renovar_${id}\nVer todas: /novedades`);
+}
+
+async function listarNovedades(chat: number) {
+  const rs = await sb(`novedades?select=id,grupo,nombre,tallas,vence&activo=is.true&nombre=not.is.null&vence=gt.${new Date().toISOString()}&order=created_at.desc`) || [];
+  const vistos = new Map<string, Row & { n: number }>();
+  for (const r of rs) { const v = vistos.get(r.grupo); if (v) v.n++; else vistos.set(r.grupo, { ...r, n: 1 }); }
+  if (!vistos.size) return decir(chat, "No hay novedades publicadas. Mándame una foto con el nombre y las tallas para publicarla.");
+  const lineas = [...vistos.values()].map((r) =>
+    `• <b>${h(r.nombre)}</b> · ${textoTallas(r.tallas)}${r.n > 1 ? ` · ${r.n} fotos` : ""}\n   hasta ${fechaCorta(r.vence)} · /quitar_${r.id} · /renovar_${r.id}`);
+  return decir(chat, `🆕 <b>Novedades en la tienda (${vistos.size})</b>\n\n${lineas.join("\n")}`.slice(0, 4000));
+}
+
+async function cambiarNovedad(chat: number, accion: string, id: number) {
+  const r = (await sb(`novedades?select=grupo,nombre&id=eq.${id}`) || [])[0];
+  if (!r) return decir(chat, "No encontré esa novedad.");
+  if (accion === "quitar") {
+    await sb(`novedades?grupo=eq.${r.grupo}`, "PATCH", { activo: false });
+    return decir(chat, `🗑 Quitada de la tienda: <b>${h(r.nombre)}</b>`);
+  }
+  const vence = new Date(Date.now() + DIAS_NOV * 864e5).toISOString();
+  await sb(`novedades?grupo=eq.${r.grupo}`, "PATCH", { activo: true, vence });
+  return decir(chat, `🔁 <b>${h(r.nombre)}</b> sigue en la tienda hasta el ${fechaCorta(vence)}`);
+}
+
 async function procesarUpdate(u: Row) {
   const msg = u.message;
   if (!msg || !msg.chat) return;
   const chat = msg.chat.id;
   const texto = String(msg.text || "").trim();
+  const esImagen = msg.photo || String(msg.document?.mime_type || "").startsWith("image/");
+  if (esImagen && chatPermitido(chat)) {
+    const quien = [msg.from?.first_name, msg.from?.last_name].filter(Boolean).join(" ");
+    try { return await recibirFoto(msg, quien); }
+    catch (e) { console.error(e); return decir(chat, "⚠️ No pude publicar la foto: " + h((e as Error).message).slice(0, 200)); }
+  }
   if (texto.startsWith("/start") || texto.startsWith("/id")) {
     return decir(chat, chatPermitido(chat)
       ? "Listo, este chat recibe todos los movimientos de South Tennis.\nEscribe /caja para ver el saldo y el resumen de hoy."
@@ -367,7 +491,16 @@ async function procesarUpdate(u: Row) {
     try { return await resumenCaja(chat); }
     catch (e) { console.error(e); return decir(chat, "⚠️ No pude leer la caja: " + h((e as Error).message).slice(0, 200)); }
   }
-  return decir(chat, "Comandos: /caja (saldo y resumen de hoy)");
+  if (/^\/novedades\b/i.test(texto)) {
+    try { return await listarNovedades(chat); }
+    catch (e) { console.error(e); return decir(chat, "⚠️ No pude leer las novedades: " + h((e as Error).message).slice(0, 200)); }
+  }
+  const nv = texto.match(/^\/(quitar|renovar)_(\d+)/i);
+  if (nv) {
+    try { return await cambiarNovedad(chat, nv[1].toLowerCase(), +nv[2]); }
+    catch (e) { console.error(e); return decir(chat, "⚠️ " + h((e as Error).message).slice(0, 200)); }
+  }
+  return decir(chat, "Comandos:\n/caja — saldo y resumen de hoy\n/novedades — fotos bajo pedido publicadas en la tienda\n\n📸 Mándame una foto con el nombre y las tallas (ej: <code>Jordan 4 negro · 38-42</code>) y la publico 10 días en la tienda.");
 }
 
 // ===== Entrada =====
@@ -378,7 +511,10 @@ Deno.serve(async (req) => {
     if (req.method === "GET" && url.searchParams.has("setup")) {
       if (!SECRET || !(await iguales(url.searchParams.get("setup") || "", SECRET))) return new Response("Clave incorrecta", { status: 403 });
       const j = await tg("setWebhook", { url: FN_URL, secret_token: SECRET, allowed_updates: ["message"] });
-      await tg("setMyCommands", { commands: [{ command: "caja", description: "Saldo de caja y resumen de hoy" }] });
+      await tg("setMyCommands", { commands: [
+        { command: "caja", description: "Saldo de caja y resumen de hoy" },
+        { command: "novedades", description: "Fotos bajo pedido publicadas en la tienda" },
+      ] });
       return new Response(j.ok ? "Listo: el bot quedó conectado. Ahora escríbele /start en Telegram." : "Error: " + JSON.stringify(j), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
     if (req.method !== "POST") return new Response("ok");
