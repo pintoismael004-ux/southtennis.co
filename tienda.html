@@ -43,13 +43,88 @@ img{display:block;max-width:100%}
 .cartbtn .n{background:var(--yel);color:var(--ink);min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;font-size:12px;padding:0 6px}
 
 /* hero */
-.hero{padding:34px 0 26px;border-bottom:2px solid var(--ink);overflow:hidden}
-.hero .wrap{display:grid;gap:18px}
+.hero{padding:26px 0 34px;overflow:hidden;position:relative}
+.hero-in{display:grid;gap:30px;align-items:center}
+@media(min-width:900px){.hero-in{grid-template-columns:1.05fr .95fr;gap:40px}.hero{padding:46px 0 54px}}
+.hero-txt{display:grid;gap:16px}
 .kick{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
-.hero h1{font-family:var(--disp);font-weight:400;font-size:clamp(46px,11vw,112px);line-height:.92;text-transform:uppercase;letter-spacing:.005em}
-.hero h1 em{font-style:normal;color:var(--red)}
-.hero p.lead{max-width:560px;font-size:16px}
-.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin-top:6px}
+.hero h1{font-family:var(--disp);font-weight:400;font-size:clamp(46px,10.5vw,104px);line-height:.92;text-transform:uppercase;letter-spacing:.005em}
+.rot{display:inline-grid;color:var(--red)}
+.rot em{grid-area:1/1;font-style:normal;opacity:0;transform:translateY(55%);transition:opacity .45s,transform .55s cubic-bezier(.2,.7,.2,1);white-space:nowrap}
+.rot em.on{opacity:1;transform:none}
+.rot em.out{opacity:0;transform:translateY(-55%)}
+.hero p.lead{max-width:520px;font-size:16px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:4px}
+.stats div{border-left:3px solid var(--red);padding-left:10px}
+.stats b{display:block;font-family:var(--disp);font-weight:400;font-size:30px;line-height:1}
+.stats span{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.hero-art{position:relative;height:clamp(360px,92vw,560px);max-width:560px;width:100%;justify-self:center}
+.hero-art .ph{position:absolute;margin:0;border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);overflow:hidden;background:#fff}
+.hero-art .ph img{width:100%;height:100%;object-fit:cover}
+.ph1{left:0;top:4%;width:56%;height:84%;transform:rotate(-3deg)}
+.ph2{right:0;top:20%;width:50%;height:66%;transform:rotate(4deg)}
+.af1f{position:absolute;left:12%;bottom:-3%;width:72%;filter:drop-shadow(0 22px 16px rgba(0,0,0,.35));animation:flota 5s ease-in-out infinite;z-index:2;pointer-events:none}
+@keyframes flota{0%,100%{transform:rotate(-9deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-16px)}}
+.seal{position:absolute;right:-2%;top:-3%;width:clamp(96px,22vw,136px);z-index:3;animation:gira 16s linear infinite}
+.seal text{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.1em;fill:var(--ink)}
+.seal .sc{font-family:var(--disp);font-size:44px;letter-spacing:0;fill:var(--red)}
+@keyframes gira{to{transform:rotate(360deg)}}
+.marquee{background:var(--red);color:#fff;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);overflow:hidden;white-space:nowrap}
+.marquee.alt{background:var(--ink);color:var(--yel)}
+.mq-t{display:inline-flex;align-items:center;gap:26px;padding:13px 0;animation:corre 30s linear infinite;font-family:var(--disp);font-size:clamp(18px,3vw,26px);letter-spacing:.06em;text-transform:uppercase}
+.marquee.alt .mq-t{animation-direction:reverse;animation-duration:40s}
+.mq-t i{font-style:normal;color:var(--yel)}
+.marquee.alt .mq-t i{color:var(--red)}
+@keyframes corre{to{transform:translateX(-50%)}}
+.perks-s{padding:22px 0;border-bottom:2px solid var(--ink)}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+.perk{transition:transform .2s,box-shadow .2s}
+.perk:hover{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--red)}
+
+/* disponibles hoy: carrusel en movimiento */
+.hot{padding:8px 0 30px;border-bottom:2px solid var(--ink);overflow:hidden}
+.rail{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.rail-t{display:flex;gap:14px;width:max-content;animation:corre 45s linear infinite;padding:6px 0 10px}
+.rail:hover .rail-t,.rail.pausa .rail-t{animation-play-state:paused}
+.tile{width:clamp(150px,38vw,210px);flex:0 0 auto;background:#fff;border:2px solid var(--ink);text-align:left;transition:transform .2s,box-shadow .2s}
+.tile:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:5px 5px 0 var(--ink)}
+.tile .im{aspect-ratio:1/1;overflow:hidden;border-bottom:2px solid var(--ink)}
+.tile img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.tile:hover img{transform:scale(1.08)}
+.tile b{display:block;font-family:var(--disp);font-weight:400;font-size:17px;text-transform:uppercase;padding:8px 10px 0;line-height:1.05}
+.tile span{display:block;font-family:var(--mono);font-size:11px;padding:2px 10px 9px;color:var(--ok);font-weight:700}
+
+/* historia */
+.story{padding:44px 0;border-bottom:2px solid var(--ink);background:#fff;overflow:hidden}
+.story-in{display:grid;gap:26px;align-items:center}
+@media(min-width:880px){.story-in{grid-template-columns:.9fr 1.1fr;gap:50px}}
+.story-ph{margin:0;border:2px solid var(--ink);box-shadow:8px 8px 0 var(--red);aspect-ratio:4/5;overflow:hidden;max-height:620px}
+.story-ph img{width:100%;height:100%;object-fit:cover;transform:scale(1.12);transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.story-ph.in img{transform:scale(1)}
+.quote{font-family:var(--disp);font-weight:400;font-size:clamp(34px,6.2vw,64px);line-height:.98;text-transform:uppercase;margin:10px 0 12px}
+.quote .w{opacity:.12;transition:opacity .5s}
+.quote .w.on{opacity:1}
+.quote .w.r{color:var(--red)}
+.cite{font-family:var(--mono);font-size:12px;color:var(--mute);margin-bottom:14px}
+.story p.txt{font-size:15.5px;max-width:540px}
+
+/* galería */
+.gal{padding:40px 0;border-top:2px solid var(--ink)}
+.gal-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:170px;gap:10px;grid-auto-flow:dense}
+@media(min-width:800px){.gal-g{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:210px;gap:14px}}
+.gal-g figure{margin:0;position:relative;overflow:hidden;border:2px solid var(--ink);background:#fff}
+.gal-g img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.gal-g figure:hover img{transform:scale(1.07)}
+.gal-g .big{grid-row:span 2;grid-column:span 2}
+.gal-g .tall{grid-row:span 2}
+.gal-g .tula{background:var(--yel)}
+.gal-g .tula img{object-fit:contain;padding:12px}
+.gal-g figcaption{position:absolute;left:8px;bottom:8px;right:8px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.06em;padding:5px 8px;text-transform:uppercase;width:max-content;max-width:calc(100% - 16px)}
+.gal-g button.gp{padding:0;display:block;width:100%;height:100%}
+
+/* aparecer al bajar */
+.js .rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
 .perk{border:2px solid var(--ink);background:#fff;padding:12px 14px}
 .perk b{display:block;font-family:var(--disp);font-weight:400;font-size:20px;letter-spacing:.02em;text-transform:uppercase}
 .perk span{font-size:13px;color:var(--mute)}
@@ -217,8 +292,21 @@ textarea.inp{min-height:70px;resize:vertical}
 .tip .acts .chip{text-decoration:none;display:inline-flex;align-items:center}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-family:var(--mono);font-size:13px;padding:10px 16px;z-index:70;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.card .ph img{transition:transform .45s}
+.card:hover .ph img{transform:scale(1.07)}
+.emp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.emp .opt{flex-direction:column;align-items:center;text-align:center;gap:6px}
+.emp .opt img{height:64px;object-fit:contain}
+.emp .opt .bolsa{height:64px;display:grid;place-items:center;font-size:40px}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important;scroll-behavior:auto!important}
+  .mq-t,.rail-t,.af1f,.seal{animation:none!important}
+  .js .rv{opacity:1;transform:none}
+  .quote .w{opacity:1}
+  .rail{overflow-x:auto}
+}
 </style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 
@@ -233,18 +321,59 @@ textarea.inp{min-height:70px;resize:vertical}
 </header>
 
 <section class="hero" id="top">
-  <div class="wrap">
-    <p class="kick">Montería · Envíos a toda Colombia</p>
-    <h1>Tus sneakers,<br><em>en tu talla.</em></h1>
-    <p class="lead">Lo que ves disponible te lo entregamos hoy en Montería. ¿No está tu talla? La pedimos para ti.</p>
-    <div class="perks">
-      <div class="perk"><b>Entrega inmediata</b><span>Domicilio en Montería o recoges en la tienda.</span></div>
-      <div class="perk"><b>Bajo pedido</b><span>Cualquier referencia en tu talla. Llega en <span class="dias">5 a 8 días hábiles</span>.</span></div>
-      <div class="perk"><b>Envíos nacionales</b><span>Te lo mandamos a cualquier ciudad del país.</span></div>
+  <div class="wrap hero-in">
+    <div class="hero-txt">
+      <p class="kick rv">Montería · Desde 2025 · Envíos a toda Colombia</p>
+      <h1 class="rv" style="--d:.08s">Tus sneakers,<br><span class="rot" id="rot"><em class="on">en tu talla.</em><em>con tu estilo.</em><em>hoy mismo.</em><em>a tu ciudad.</em></span></h1>
+      <p class="lead rv" style="--d:.16s">Lo que ves disponible te lo entregamos hoy en Montería. ¿No está tu talla? La pedimos para ti.</p>
+      <div class="ctas rv" style="--d:.24s">
+        <a class="cta" href="#catalogo">Ver zapatos ↓</a>
+        <button class="cta cta2" data-consulta>¿Buscas otro modelo? Envía la foto</button>
+      </div>
+      <div class="stats rv" style="--d:.32s">
+        <div><b id="st-refs">+30</b><span>referencias</span></div>
+        <div><b id="st-hoy">+20</b><span>para entrega hoy</span></div>
+        <div><b>35–45</b><span>tallas bajo pedido</span></div>
+      </div>
     </div>
-    <div class="ctas">
-      <a class="cta" href="#catalogo">Ver zapatos ↓</a>
-      <button class="cta cta2" data-consulta>¿Buscas otro modelo? Envía la foto</button>
+    <div class="hero-art rv" style="--d:.15s" aria-hidden="true">
+      <figure class="ph ph1" data-par="-0.06"><img src="img/south-tienda.jpg" alt=""></figure>
+      <figure class="ph ph2" data-par="0.05"><img src="img/south-calle.jpg" alt=""></figure>
+      <img class="af1f" src="img/af1.png" alt="" data-par="-0.12">
+      <svg class="seal" viewBox="0 0 200 200"><defs><path id="seal-c" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+        <circle cx="100" cy="100" r="97" fill="#FFEB00" stroke="#2E2B27" stroke-width="3"/>
+        <text><textPath href="#seal-c" textLength="458" lengthAdjust="spacing">SOUTH TENNIS ✦ MONTERÍA ✦ SNEAKERS ✦ STREETWEAR ✦</textPath></text>
+        <text x="100" y="116" text-anchor="middle" class="sc">TH</text></svg>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div class="mq-t">
+  <span>Entrega hoy en Montería</span><i>✦</i><span>Bajo pedido en tu talla</span><i>✦</i><span>Envíos a toda Colombia</span><i>✦</i><span>Contra entrega en Montería</span><i>✦</i><span>@southtennis.co</span><i>✦</i>
+  <span>Entrega hoy en Montería</span><i>✦</i><span>Bajo pedido en tu talla</span><i>✦</i><span>Envíos a toda Colombia</span><i>✦</i><span>Contra entrega en Montería</span><i>✦</i><span>@southtennis.co</span><i>✦</i>
+</div></div>
+
+<section class="perks-s">
+  <div class="wrap perks">
+    <div class="perk rv"><b>Entrega inmediata</b><span>Domicilio en Montería o recoges en la tienda.</span></div>
+    <div class="perk rv" style="--d:.1s"><b>Bajo pedido</b><span>Cualquier referencia en tu talla. Llega en <span class="dias">5 a 8 días hábiles</span>.</span></div>
+    <div class="perk rv" style="--d:.2s"><b>Envíos nacionales</b><span>Te lo mandamos a cualquier ciudad del país.</span></div>
+  </div>
+</section>
+
+<section class="hot" id="hot" hidden aria-labelledby="hot-t">
+  <div class="wrap sec-h"><h2 id="hot-t">Disponibles hoy</h2><p>Toca uno para ver tallas</p></div>
+  <div class="rail" id="rail-w"><div class="rail-t" id="rail"></div></div>
+</section>
+
+<section class="story" aria-labelledby="story-t">
+  <div class="wrap story-in">
+    <figure class="story-ph rv"><img src="img/south-pared.jpg" alt="Pared de sneakers en la tienda South Tennis" loading="lazy"></figure>
+    <div>
+      <p class="kick rv" id="story-t">Nosotros</p>
+      <blockquote class="quote" id="quote">Un zapato es solo un zapato hasta que alguien se lo pone y le da significado.</blockquote>
+      <p class="cite rv">— Sonny Vaccaro · <i>Air</i> (2023)</p>
+      <p class="txt rv">Inspirados en esa frase empezamos de forma virtual a llevar la cultura sneaker y streetwear a Montería, con calidad, buen precio y buen servicio. En 2025 abrimos nuestro primer punto físico. Para nosotros un zapato no es solo un objeto: es tu forma de expresarte.</p>
     </div>
   </div>
 </section>
@@ -273,6 +402,23 @@ textarea.inp{min-height:70px;resize:vertical}
     <button class="cta" data-consulta>📷 Enviar foto del zapato</button>
   </div>
 </section>
+
+<section class="gal" aria-labelledby="gal-t">
+  <div class="wrap">
+    <div class="sec-h"><h2 id="gal-t">Así es South</h2><p>Ven, pruébatelos y siéntate un rato.</p></div>
+    <div class="gal-g" id="gal">
+      <figure class="big rv"><img src="img/south-sofa.jpg" alt="Cliente descansando en el sofá naranja bajo el letrero de South Tennis" loading="lazy" style="object-position:50% 30%"><figcaption>Siéntate un rato · Cra 11 #45-30</figcaption></figure>
+      <figure class="tall rv" style="--d:.1s"><img src="img/south-pared2.jpg" alt="Pared de malla con sneakers en la tienda" loading="lazy"><figcaption>La pared</figcaption></figure>
+      <figure class="tall rv" style="--d:.15s"><img src="img/south-tula-tag.jpg" alt="Tula de South Tennis con la etiqueta 'A shoe is just a shoe'" loading="lazy"><figcaption>Tu par sale en tula South</figcaption></figure>
+      <figure class="rv" style="--d:.2s"><img src="img/south-llegaron.jpg" alt="Pares nuevos recién llegados sobre el sofá" loading="lazy"><figcaption>Llegó mercancía</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<div class="marquee alt" aria-hidden="true"><div class="mq-t">
+  <span>Un zapato es solo un zapato</span><i>✦</i><span>hasta que alguien se lo pone</span><i>✦</i><span>y le da significado</span><i>✦</i>
+  <span>Un zapato es solo un zapato</span><i>✦</i><span>hasta que alguien se lo pone</span><i>✦</i><span>y le da significado</span><i>✦</i>
+</div></div>
 
 <section class="how" aria-labelledby="how-t">
   <div class="wrap">
@@ -406,6 +552,7 @@ async function cargar(){
     const ali=ra&&ra.ok?await ra.json():[];
     if(rc&&rc.ok){const c=await rc.json();if(c[0])cfg={...cfg,...c[0]};}
     armar(inv,ali);
+    armarExtras();
     loaded=true;
   }catch(e){console.error(e);loadErr=true;}
   document.querySelectorAll('.dias').forEach(el=>el.textContent=cfg.dias_pedido||'unos días');
@@ -476,11 +623,53 @@ function render(){
   h+=`<div class="tip"><b>¿No ves la referencia que buscas?</b>Mándanos la foto y tu talla: te decimos precio y tiempo de llegada.
     <div class="acts"><button class="chip" data-consulta style="background:var(--red);color:#fff">📷 Enviar foto del zapato</button><a class="chip" href="${waUrl('Hola South Tennis, busco esta referencia:')}" target="_blank" rel="noopener">WhatsApp</a></div></div>`;
   L.innerHTML=h;
+  L.querySelectorAll('.card').forEach((c,i)=>{c.classList.add('rv');c.style.setProperty('--d',(i%4)*.06+'s')});
+  revelar(L);
 }
 document.querySelectorAll('.chip[data-g]').forEach(b=>b.onclick=()=>{genero=b.dataset.g;document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 $('find').oninput=e=>{q=e.target.value.trim();render()};
 $('tallas').onclick=e=>{const b=e.target.closest('.tchip');if(!b)return;const t=+b.dataset.t;talla=talla===t?null:t;document.querySelectorAll('.tchip').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.t===talla));render()};
 $('lista').onclick=e=>{const c=e.target.closest('.card');if(c)abrirProd(c.dataset.n)};
+
+/* ── movimiento: aparecer al bajar, palabras que cambian, cita, carrusel y fotos con profundidad ── */
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io='IntersectionObserver' in window&&!quieto?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px',threshold:.06}):null;
+function revelar(root=document){root.querySelectorAll('.rv:not(.in)').forEach(el=>io?io.observe(el):el.classList.add('in'))}
+revelar();
+if(!quieto){
+  const ems=[...$('rot').children];let i=0;
+  setInterval(()=>{if(document.hidden)return;const a=ems[i];a.classList.replace('on','out');i=(i+1)%ems.length;ems[i].classList.add('on');setTimeout(()=>a.classList.remove('out'),650)},2600);
+  const par=[...document.querySelectorAll('[data-par]')];let tick=false;
+  addEventListener('scroll',()=>{if(tick)return;tick=true;requestAnimationFrame(()=>{const y=scrollY;if(y<1000)par.forEach(el=>el.style.translate=`0 ${(y*+el.dataset.par).toFixed(1)}px`);tick=false})},{passive:true});
+}
+(()=>{
+  const q=$('quote');
+  q.innerHTML=q.textContent.trim().split(/\s+/).map(w=>`<span class="w${/significado/i.test(w)?' r':''}">${esc(w)}</span>`).join(' ');
+  const ws=[...q.querySelectorAll('.w')];
+  if(!io)return ws.forEach(w=>w.classList.add('on'));
+  const o=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){ws.forEach((w,k)=>setTimeout(()=>w.classList.add('on'),k*110));o.disconnect()}},{threshold:.35});
+  o.observe(q);
+})();
+let extras=false;
+function armarExtras(){
+  if(extras)return;extras=true;
+  const conHoy=prods.filter(p=>p.tallasHoy.length);
+  $('st-refs').textContent=prods.length;$('st-hoy').textContent=conHoy.length;
+  const rail=conHoy.filter(p=>p.foto);
+  if(rail.length>=3){
+    const t=rail.map(p=>`<button class="tile" data-n="${esc(p.nombre)}"><div class="im"><img src="${esc(p.foto)}" alt="" loading="lazy"></div><b>${esc(p.nombre)}</b><span>${fmt(p.precio)} · T ${p.tallasHoy.slice(0,4).join(' ')}${p.tallasHoy.length>4?'…':''}</span></button>`).join('');
+    $('rail').innerHTML=t+t.replace(/<button /g,'<button tabindex="-1" aria-hidden="true" ');
+    $('rail').style.animationDuration=Math.max(25,rail.length*3.2)+'s';
+    $('hot').hidden=false;
+  }
+  // galería: fotos reales de los zapatos en la tienda
+  const fotos=prods.filter(p=>p.foto).sort(()=>Math.random()-.5).slice(0,3);
+  $('gal').insertAdjacentHTML('beforeend',fotos.map((p,k)=>`<figure class="rv" style="--d:${(k%4)*.08}s"><button class="gp" data-n="${esc(p.nombre)}" aria-label="Ver ${esc(p.nombre)}"><img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy"></button><figcaption>${esc(p.nombre)}</figcaption></figure>`).join(''));
+  revelar();
+}
+$('rail').onclick=$('gal').onclick=e=>{const b=e.target.closest('[data-n]');if(b)abrirProd(b.dataset.n)};
+$('rail-w').addEventListener('touchstart',()=>{$('rail-w').classList.add('pausa');clearTimeout(armarExtras.t)},{passive:true});
+$('rail-w').addEventListener('touchend',()=>{armarExtras.t=setTimeout(()=>$('rail-w').classList.remove('pausa'),2500)},{passive:true});
 
 /* ── capas (hoja, carrito, seguimiento) ── */
 let capa=null,lastFocus=null;
@@ -555,7 +744,7 @@ const subtotal=()=>cart.reduce((a,c)=>a+c.qty*c.precio,0);
 const hayPedido=()=>cart.some(c=>c.tipo==='pedido');
 function renderCartCount(){$('cart-n').textContent=nItems()}
 
-let paso='carrito',form={cliente:'',telefono:'',entrega:'Recoger en tienda',ciudad:'',direccion:'',notas:'',pago:'Transferencia'},compFile=null,compUrl='',enviando=false;
+let paso='carrito',form={cliente:'',telefono:'',entrega:'Recoger en tienda',ciudad:'',direccion:'',notas:'',pago:'Transferencia',empaque:'Bolsa de papel'},compFile=null,compUrl='',enviando=false;
 try{const f=JSON.parse(localStorage.getItem('st_tienda_cliente')||'null');if(f)Object.assign(form,{cliente:f.cliente||'',telefono:f.telefono||''})}catch(e){}
 
 function abrirCarrito(){paso='carrito';pintarDrawer();abrir($('drawer'))}
@@ -609,6 +798,10 @@ function pintarDrawer(){
         ${form.entrega==='Envío nacional'?`<input class="inp" id="f-ciu" placeholder="Ciudad y departamento" value="${esc(form.ciudad)}">`:''}
         ${form.entrega!=='Recoger en tienda'?`<input class="inp" id="f-dir" placeholder="Dirección, barrio y referencias" autocomplete="street-address" value="${esc(form.direccion)}">`:''}
       </fieldset>
+      <fieldset><legend>Empaque (gratis)</legend><div class="emp">
+        <label class="opt"><input type="radio" name="emp" value="Bolsa de papel" ${form.empaque==='Bolsa de papel'?'checked':''}><span class="bolsa" aria-hidden="true">🛍️</span><b>Bolsa de papel</b></label>
+        <label class="opt"><input type="radio" name="emp" value="Tula South Tennis" ${form.empaque==='Tula South Tennis'?'checked':''}><img src="img/south-tula.png" alt=""><b>Tula South</b></label>
+      </div></fieldset>
       <fieldset><legend>Forma de pago</legend>
         <label class="opt"><input type="radio" name="pag" value="Transferencia" ${form.pago==='Transferencia'?'checked':''}><div><b>Transferencia</b><span>Nequi o Bancolombia. Subes la foto del comprobante aquí.</span></div></label>
         <label class="opt ${pp.ce?'':'dis'}"><input type="radio" name="pag" value="Contra entrega" ${form.pago==='Contra entrega'?'checked':''} ${pp.ce?'':'disabled'}><div><b>Contra entrega</b><span>${pp.ce?'Pagas en efectivo al recibir o al recoger.':esc(pp.why)}</span></div></label>
@@ -622,6 +815,7 @@ function pintarDrawer(){
     const leer=()=>{form.cliente=($('f-nom')||{}).value?.trim()??form.cliente;form.telefono=($('f-tel')||{}).value?.trim()??form.telefono;
       if($('f-ciu'))form.ciudad=$('f-ciu').value.trim();if($('f-dir'))form.direccion=$('f-dir').value.trim();if($('f-not'))form.notas=$('f-not').value.trim();};
     B.querySelectorAll('input[name=ent]').forEach(r=>r.onchange=()=>{leer();form.entrega=r.value;pintarDrawer()});
+    B.querySelectorAll('input[name=emp]').forEach(r=>r.onchange=()=>{form.empaque=r.value});
     B.querySelectorAll('input[name=pag]').forEach(r=>r.onchange=()=>{leer();form.pago=r.value;pintarDrawer()});
     B.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.c).then(()=>toast('Copiado'))});
     if($('f-comp'))$('f-comp').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;leer();toast('Procesando foto…');compFile=await reducir(f);if(compUrl)URL.revokeObjectURL(compUrl);compUrl=URL.createObjectURL(compFile);pintarDrawer()};
@@ -685,7 +879,7 @@ async function confirmar(){
       if(!up.ok)throw new Error('No se pudo subir el comprobante. Intenta de nuevo');
       comprobante=path;
     }
-    const body={p:{cliente:form.cliente,telefono:tel,entrega:form.entrega,ciudad:form.ciudad,direccion:form.direccion,notas:form.notas,pago:form.pago,comprobante,
+    const body={p:{cliente:form.cliente,telefono:tel,entrega:form.entrega,ciudad:form.ciudad,direccion:form.direccion,notas:`Empaque: ${form.empaque}`+(form.notas?' · '+form.notas:''),pago:form.pago,comprobante,
       items:cart.map(c=>({nombre:c.nombre,talla:c.talla,qty:c.qty,tipo:c.tipo}))}};
     const r=await fetch(`${SB}/rest/v1/rpc/crear_pedido_web`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
