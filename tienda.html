@@ -157,8 +157,8 @@ main{padding:6px 0 40px}
 @media(min-width:1024px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .card{background:#fff;border:2px solid var(--ink);display:flex;flex-direction:column;text-align:left;width:100%;transition:transform .12s,box-shadow .12s}
 .card:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
-.card .ph{aspect-ratio:1/1;background:#fff;border-bottom:2px solid var(--ink);position:relative;overflow:hidden;display:grid;place-items:center}
-.card .ph img{width:100%;height:100%;object-fit:contain;padding:6px}
+.card .ph{aspect-ratio:4/5;background:#fff;border-bottom:2px solid var(--ink);position:relative;overflow:hidden;display:grid;place-items:center}
+.card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%}
 .noimg{font-family:var(--disp);font-size:24px;color:var(--line);text-transform:uppercase;text-align:center;padding:10px}
 .badge{position:absolute;top:8px;left:8px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.08em;padding:4px 7px;text-transform:uppercase}
 .b-hoy{background:var(--yel);color:var(--ink);border:1.5px solid var(--ink)}
@@ -206,9 +206,9 @@ footer .wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
 .x{position:absolute;top:8px;right:8px;width:42px;height:42px;font-size:26px;line-height:1;background:var(--cream);border:2px solid var(--ink);z-index:2}
 .pv{display:grid}
 @media(min-width:820px){.pv{grid-template-columns:1fr 1fr}}
-.pv .big{background:#fff;aspect-ratio:1/1;display:grid;place-items:center;border-bottom:2px solid var(--ink);cursor:zoom-in;overflow:hidden}
+.pv .big{background:#fff;aspect-ratio:4/5;display:grid;place-items:center;border-bottom:2px solid var(--ink);cursor:zoom-in;overflow:hidden;position:relative}
 @media(min-width:820px){.pv .big{border-bottom:0;border-right:2px solid var(--ink)}}
-.pv .big img{width:100%;height:100%;object-fit:contain;padding:10px}
+.pv .big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 58%}
 .pv .big{position:relative}
 .ver{position:absolute;right:8px;bottom:8px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:5px 8px;text-transform:uppercase;pointer-events:none}
 /* visor de fotos: foto completa, sin recorte */
