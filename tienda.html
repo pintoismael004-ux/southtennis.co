@@ -205,6 +205,16 @@ textarea.inp{min-height:70px;resize:vertical}
 .tl li::before{content:"";position:absolute;left:-23px;top:10px;width:11px;height:11px;border-radius:50%;background:var(--line);border:2px solid var(--cream)}
 .tl li.on{color:var(--ink);font-weight:700}
 .tl li.on::before{background:var(--red)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.cta2{background:#fff;color:var(--ink);font-size:17px}
+.askb{border-top:2px solid var(--ink);background:var(--yel);padding:30px 0}
+.askb .wrap{display:grid;gap:16px;align-items:center}
+@media(min-width:800px){.askb .wrap{grid-template-columns:1.4fr auto}}
+.askb h2{font-family:var(--disp);font-weight:400;font-size:clamp(30px,6vw,48px);text-transform:uppercase;line-height:1;margin-bottom:8px}
+.askb h2 em{font-style:normal;color:var(--red)}
+.askb p{max-width:560px}
+.tip .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tip .acts .chip{text-decoration:none;display:inline-flex;align-items:center}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-family:var(--mono);font-size:13px;padding:10px 16px;z-index:70;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translateX(-50%)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -232,7 +242,10 @@ textarea.inp{min-height:70px;resize:vertical}
       <div class="perk"><b>Bajo pedido</b><span>Cualquier referencia en tu talla. Llega en <span class="dias">5 a 8 días hábiles</span>.</span></div>
       <div class="perk"><b>Envíos nacionales</b><span>Te lo mandamos a cualquier ciudad del país.</span></div>
     </div>
-    <a class="cta" href="#catalogo">Ver zapatos ↓</a>
+    <div class="ctas">
+      <a class="cta" href="#catalogo">Ver zapatos ↓</a>
+      <button class="cta cta2" data-consulta>¿Buscas otro modelo? Envía la foto</button>
+    </div>
   </div>
 </section>
 
@@ -250,6 +263,16 @@ textarea.inp{min-height:70px;resize:vertical}
 </div>
 
 <main class="wrap" id="lista" aria-live="polite"><div class="state">Cargando zapatos…</div></main>
+
+<section class="askb" aria-labelledby="ask-t">
+  <div class="wrap">
+    <div>
+      <h2 id="ask-t">¿No lo ves aquí?<br><em>Mándanos la foto.</em></h2>
+      <p>Sube una foto o captura del zapato que buscas y tu talla. Te respondemos por WhatsApp con el precio y cuándo llega.</p>
+    </div>
+    <button class="cta" data-consulta>📷 Enviar foto del zapato</button>
+  </div>
+</section>
 
 <section class="how" aria-labelledby="how-t">
   <div class="wrap">
@@ -310,6 +333,12 @@ textarea.inp{min-height:70px;resize:vertical}
   <div class="d-body" id="d-body"></div>
   <div class="d-foot" id="d-foot"></div>
 </aside>
+
+<!-- consulta bajo pedido -->
+<div class="sheet" id="cons" role="dialog" aria-modal="true" aria-labelledby="cons-t" aria-hidden="true">
+  <button class="x" id="cons-x" aria-label="Cerrar">×</button>
+  <div style="padding:20px 16px 26px;max-width:520px;margin:0 auto" id="cons-body"></div>
+</div>
 
 <!-- seguimiento -->
 <div class="sheet" id="seg" role="dialog" aria-modal="true" aria-labelledby="seg-t" aria-hidden="true">
@@ -435,7 +464,7 @@ function render(){
   let list=prods.filter(p=>(genero==='TODOS'||p.gen===genero||p.gen==='MIXTO')&&(!q||p.nombre.includes(norm(q))));
   if(talla!=null)list=list.filter(p=>p.tallas.includes(talla));
   if(!list.length){
-    L.innerHTML=`<div class="state">No encontramos "${esc(q)}".<br>Escríbenos y te lo conseguimos.<br><a class="chip" style="display:inline-block;text-decoration:none" href="${waUrl('Hola South Tennis, busco: '+(q||'una referencia')+(talla?' talla '+talla:''))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>`;return;
+    L.innerHTML=`<div class="state">No encontramos "${esc(q)}".<br>Mándanos la foto y te lo conseguimos bajo pedido.<br><button class="chip" data-consulta style="background:var(--red);color:#fff;border-color:var(--ink)">📷 Enviar foto del zapato</button></div>`;return;
   }
   const ya=talla!=null?list.filter(p=>p.hoy.has(talla)):list.filter(p=>p.tallasHoy.length);
   const ped=list.filter(p=>!ya.includes(p));
@@ -444,7 +473,8 @@ function render(){
   if(ya.length)h+=`<div class="sec-h"><h2>Entrega inmediata${tt}</h2><p>${ya.length} referencia${ya.length>1?'s':''} · en la tienda hoy</p></div><div class="grid">${ya.map(p=>card(p,talla)).join('')}</div>`;
   else if(talla!=null)h+=`<div class="tip"><b>Hoy no tenemos talla ${talla} en tienda</b>Pero cualquiera de estas referencias te la pedimos en tu talla.</div>`;
   if(ped.length)h+=`<div class="sec-h"><h2>Bajo pedido${tt}</h2><p>Llegan en ${esc(cfg.dias_pedido)} · pago completo por transferencia</p></div><div class="grid">${ped.map(p=>card(p,talla)).join('')}</div>`;
-  h+=`<div class="tip"><b>¿No ves la referencia que buscas?</b>Escríbenos con una foto y te decimos precio y tiempo de llegada. <a href="${waUrl('Hola South Tennis, busco esta referencia:')}" target="_blank" rel="noopener" style="font-weight:700">Escribir por WhatsApp →</a></div>`;
+  h+=`<div class="tip"><b>¿No ves la referencia que buscas?</b>Mándanos la foto y tu talla: te decimos precio y tiempo de llegada.
+    <div class="acts"><button class="chip" data-consulta style="background:var(--red);color:#fff">📷 Enviar foto del zapato</button><a class="chip" href="${waUrl('Hola South Tennis, busco esta referencia:')}" target="_blank" rel="noopener">WhatsApp</a></div></div>`;
   L.innerHTML=h;
 }
 document.querySelectorAll('.chip[data-g]').forEach(b=>b.onclick=()=>{genero=b.dataset.g;document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
@@ -667,6 +697,73 @@ async function confirmar(){
   }catch(e){
     enviando=false;pintarDrawer();
     const el=$('f-err');if(el)el.textContent=/fetch|network/i.test(e.message)?'Sin conexión. Revisa tu internet e intenta de nuevo':e.message;
+  }
+}
+
+/* ── consulta bajo pedido: el cliente manda la foto del zapato que busca (supabase/consultas.sql) ── */
+let cons={foto:null,url:'',ref:'',talla:'',notas:'',enviando:false,listo:false};
+document.addEventListener('click',e=>{if(e.target.closest('[data-consulta]'))abrirConsulta()});
+$('cons-x').onclick=()=>cerrar();
+function abrirConsulta(){
+  if(cons.listo)cons={foto:null,url:'',ref:'',talla:'',notas:'',enviando:false,listo:false};
+  if(!cons.ref&&q)cons.ref=q;
+  if(!cons.talla&&talla!=null)cons.talla=String(talla);
+  pintarConsulta();abrir($('cons'));
+}
+function pintarConsulta(){
+  const B=$('cons-body');
+  if(cons.listo){
+    B.innerHTML=`<div class="ok-box"><h3 id="cons-t">¡Recibimos tu foto!</h3>
+      <p>Te escribimos por WhatsApp al <b>${esc(form.telefono)}</b> con el precio y el tiempo de llegada.</p>
+      ${cons.url?`<img src="${cons.url}" alt="" style="max-height:180px;margin:12px auto;border:2px solid var(--ink)">`:''}
+      <button class="ghost" id="cons-fin" style="margin-top:10px">Seguir viendo zapatos</button></div>`;
+    $('cons-fin').onclick=()=>cerrar();return;
+  }
+  const tallas=[];for(let t=34;t<=46;t++)tallas.push(t);
+  B.innerHTML=`<h3 id="cons-t" style="font-family:var(--disp);font-weight:400;font-size:32px;text-transform:uppercase;line-height:1;margin-bottom:6px;padding-right:44px">Consultar bajo pedido</h3>
+    <p class="legend" style="margin-bottom:14px">Mándanos la foto del zapato que buscas (de Instagram, una captura o una foto). Te respondemos por WhatsApp con el precio y cuándo llega. Los pedidos llegan en ${esc(cfg.dias_pedido)}.</p>
+    <label class="upl" for="c-foto"><b>${cons.foto?'✓ Foto lista · tocar para cambiar':'📷 Subir foto del zapato'}</b>${cons.url?`<img src="${cons.url}" alt="Zapato que buscas">`:''}</label>
+    <input type="file" id="c-foto" accept="image/*" class="sr">
+    <label class="flbl" for="c-tal">Tu talla</label>
+    <select class="inp" id="c-tal"><option value="">Elige tu talla</option>${tallas.map(t=>`<option ${String(t)===cons.talla?'selected':''}>${t}</option>`).join('')}</select>
+    <label class="flbl" for="c-ref">Modelo o marca (si lo sabes)</label>
+    <input class="inp" id="c-ref" placeholder="Ej: Jordan 4 negro" value="${esc(cons.ref)}" maxlength="120">
+    <label class="flbl" for="c-nom">Tu nombre</label>
+    <input class="inp" id="c-nom" autocomplete="name" value="${esc(form.cliente)}">
+    <label class="flbl" for="c-tel">Celular (WhatsApp)</label>
+    <input class="inp" id="c-tel" type="tel" inputmode="numeric" autocomplete="tel" value="${esc(form.telefono)}">
+    <label class="flbl" for="c-not">Algo más (opcional)</label>
+    <textarea class="inp" id="c-not" placeholder="Color, si es para dama o caballero…" maxlength="300">${esc(cons.notas)}</textarea>
+    <p class="err" id="c-err" role="alert"></p>
+    <button class="add" id="c-go" ${cons.enviando?'disabled':''}>${cons.enviando?'Enviando…':'Enviar consulta'}</button>`;
+  const leer=()=>{cons.talla=$('c-tal').value;cons.ref=$('c-ref').value.trim();cons.notas=$('c-not').value.trim();form.cliente=$('c-nom').value.trim();form.telefono=$('c-tel').value.trim();};
+  $('c-foto').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;leer();toast('Procesando foto…');cons.foto=await reducir(f);if(cons.url)URL.revokeObjectURL(cons.url);cons.url=URL.createObjectURL(cons.foto);pintarConsulta()};
+  $('c-go').onclick=()=>{leer();enviarConsulta()};
+}
+async function enviarConsulta(){
+  if(cons.enviando)return;
+  const err=m=>{$('c-err').textContent=m};
+  const tel=form.telefono.replace(/\D/g,'').slice(-10);
+  if(!cons.foto)return err('Sube la foto del zapato que buscas');
+  if(!cons.talla)return err('Elige tu talla');
+  if(form.cliente.length<3)return err('Escribe tu nombre');
+  if(!/^3\d{9}$/.test(tel))return err('Escribe tu celular de 10 dígitos');
+  cons.enviando=true;pintarConsulta();
+  try{
+    const d=new Date();
+    const path=`web/consultas/${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg`;
+    const up=await fetch(`${SB}/storage/v1/object/comprobantes/${path}`,{method:'POST',headers:{...H,'Content-Type':cons.foto.type||'image/jpeg'},body:cons.foto});
+    if(!up.ok)throw new Error('No se pudo subir la foto. Intenta de nuevo');
+    const r=await fetch(`${SB}/rest/v1/rpc/crear_consulta_web`,{method:'POST',headers:{...H,'Content-Type':'application/json'},
+      body:JSON.stringify({p:{cliente:form.cliente,telefono:tel,referencia:cons.ref,talla:cons.talla,notas:cons.notas,foto:path}})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.message||'No se pudo enviar la consulta. Intenta de nuevo');
+    form.telefono=tel;
+    try{localStorage.setItem('st_tienda_cliente',JSON.stringify({cliente:form.cliente,telefono:tel}))}catch(e){}
+    cons.enviando=false;cons.listo=true;pintarConsulta();
+  }catch(e){
+    cons.enviando=false;pintarConsulta();
+    $('c-err').textContent=/fetch|network/i.test(e.message)?'Sin conexión. Revisa tu internet e intenta de nuevo':e.message;
   }
 }
 

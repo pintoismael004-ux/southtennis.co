@@ -301,6 +301,20 @@ async function procesarEvento(id: number) {
     if (m) await avisar(m.texto, m.foto);
     return;
   }
+  if (ev.tabla === "consultas_web") {
+    if (ev.op !== "INSERT") return;
+    for (const f of filas.slice(0, MAX_DETALLE)) {
+      const c = f.n!;
+      const nombre = String(c.cliente || "").split(" ")[0];
+      const resp = `Hola ${nombre}, te escribimos de South Tennis por el zapato que nos consultaste${c.talla ? " en talla " + c.talla : ""}. `;
+      const texto = `🔎 <b>CONSULTA BAJO PEDIDO</b>\n${h(c.cliente)} · <a href="${telWa(c.telefono)}">${h(c.telefono)}</a>\n` +
+        (c.referencia ? `👟 ${h(c.referencia)}\n` : "") + `📏 Talla: <b>${c.talla ?? "no la dijo"}</b>` +
+        (c.notas ? `\n📝 ${h(c.notas)}` : "") +
+        `\n\n<a href="${telWa(c.telefono)}?text=${encodeURIComponent(resp)}">👉 Responder por WhatsApp</a>`;
+      await avisar(texto, await urlComprobante(c.foto));
+    }
+    return;
+  }
   if (ev.tabla === "pedidos_web") {
     for (const f of filas.slice(0, MAX_DETALLE)) {
       const m = await msgWeb(ev.op, f, ev.usuario);

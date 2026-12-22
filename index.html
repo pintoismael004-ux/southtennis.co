@@ -494,7 +494,7 @@ async function cargar(p){
   }else if(p==='inventario'){const[inv,sm]=await Promise.all([dbGet('inventario','?order=talla,nombre'),dbGet('stock_minimo','?order=ref')]);S.inventario=inv||[];S.stockMin=sm||[];}
   else if(p==='vender'){const[inv,al]=await Promise.all([dbGet('inventario','?cant=gt.0&order=talla,nombre'),api('GET','aliados','','?activo=eq.true&order=nombre,talla',true)]);S.inventario=inv||[];S.aliados=al||[];S.vTalla=null;S.vProd=null;}
   else if(p==='pedidos')S.pedidos=await dbGet('pedidos','?order=id.desc')||[];
-  else if(p==='web'){const[w,tc]=await Promise.all([api('GET','pedidos_web','','?order=id.desc&limit=100',true),api('GET','tienda_config','','?limit=1',true)]);S.web=w||[];S.tcfg=(tc&&tc[0])||{};}
+  else if(p==='web'){const[w,tc,cs]=await Promise.all([api('GET','pedidos_web','','?order=id.desc&limit=100',true),api('GET','tienda_config','','?limit=1',true),api('GET','consultas_web','','?order=id.desc&limit=60',true)]);S.web=w||[];S.tcfg=(tc&&tc[0])||{};S.consultas=cs||[];}
   else if(p==='caja'){S.caja=await dbGet('caja','?order=id.desc')||[];const c=await dbGet('config','?limit=1');setCfg(c);}
   else if(p==='creditos'){const[cr,inv]=await Promise.all([dbGet('creditos','?order=id.desc'),dbGet('inventario','?cant=gt.0&order=nombre,talla')]);S.creditos=cr||[];S.inventario=inv||[];}
   else if(p==='nomina'){const[n,c]=await Promise.all([dbGet('nomina','?order=id.desc'),dbGet('comisiones','?order=id.desc')]);S.nomina=n||[];S.comisiones=c||[];}
@@ -2576,6 +2576,7 @@ function pgWeb(){
   return`<div class="ph"><h2 class="pt"><i class="ti ti-world" style="color:var(--red)"></i> Pedidos web</h2>
     <a class="btn btn-sm" href="tienda.html" target="_blank" rel="noopener" style="margin-left:auto"><i class="ti ti-external-link"></i> Ver tienda</a></div>
   <div class="card" style="font-size:12px;color:#666;background:#FFFBEA;border-color:#F3E3A0">El pago de un pedido web <b>no entra solo a caja</b>. Cuando lo confirmes, regístralo como siempre en <b>Vender</b> (entrega inmediata) o en <b>Pedidos</b> (bajo pedido). En la ventana del comprobante sale el que subió el cliente para usarlo sin volver a tomar foto.</div>
+  ${pgConsultas()}
   ${L.length?`<div style="font-size:12px;color:#888;margin:0 0 8px">${nuevos?`<b style="color:#E65100">${nuevos} nuevo${nuevos>1?'s':''}</b> · `:''}${L.length} pedidos recientes</div>`+L.map(card).join(''):`<div class="card" style="text-align:center;color:#aaa">Todavía no hay pedidos de la tienda web.</div>`}
   ${isAdmin()?`<div class="card"><div class="ct">Ajustes de la tienda</div>
     <div style="font-size:12px;color:#888;margin-bottom:10px">Esto es lo que ven los clientes al pagar. Si un dato está vacío, no se muestra.</div>
@@ -2589,6 +2590,38 @@ function pgWeb(){
       <div class="frow"><label>Tiempo bajo pedido</label><input id="tc-dias" value="${esc(tc.dias_pedido||'')}" placeholder="5 a 8 días hábiles"/></div>
     </div>
     <button class="btn btn-r" onclick="guardarTienda()"><i class="ti ti-device-floppy"></i> Guardar</button></div>`:''}`;
+}
+/* Consultas bajo pedido: fotos de zapatos que mandan los clientes desde la tienda (supabase/consultas.sql) */
+const ESTADOS_CONS=['Nueva','Respondida','Cerrada'];
+function pgConsultas(){
+  const C=S.consultas||[];
+  const abiertas=C.filter(c=>c.estado!=='Cerrada');
+  if(!C.length)return'';
+  const cerradas=C.length-abiertas.length;
+  const fila=c=>{
+    const f=new Date(c.created_at);const tel=String(c.telefono||'').replace(/\D/g,'').slice(-10);
+    const msg=`Hola ${String(c.cliente||'').split(' ')[0]}, te escribimos de South Tennis por el zapato que nos consultaste${c.talla?' en talla '+c.talla:''}. `;
+    return`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)">
+      <button class="btn btn-sm" onclick="verCompWeb('${esc(c.foto)}')" style="flex:0 0 auto"><i class="ti ti-photo"></i> Foto</button>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700">${esc(c.cliente)} <span style="font-weight:400;color:#888;font-size:12px">· ${esc(c.telefono)} · ${f.toLocaleDateString('es-CO')}</span></div>
+        <div style="font-size:13px">Talla <b>${c.talla??'—'}</b>${c.referencia?' · '+esc(c.referencia):''}</div>
+        ${c.notas?`<div style="font-size:12px;color:#666">${esc(c.notas)}</div>`:''}
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+          <select onchange="estadoCons(${c.id},this.value)" style="width:auto;min-height:30px;padding:3px 8px;font-size:12px;font-weight:600">${ESTADOS_CONS.map(e=>`<option ${e===c.estado?'selected':''}>${e}</option>`).join('')}</select>
+          <a class="btn btn-sm btn-wa" href="https://wa.me/57${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" onclick="${c.estado==='Nueva'?`estadoCons(${c.id},'Respondida')`:''}"><i class="ti ti-brand-whatsapp"></i> Responder</a>
+        </div>
+      </div></div>`;
+  };
+  return`<div class="card"><div class="ct" style="display:flex;justify-content:space-between"><span><i class="ti ti-photo-search"></i> Consultas bajo pedido</span><span style="color:#E65100">${C.filter(c=>c.estado==='Nueva').length} nuevas</span></div>
+    ${abiertas.length?abiertas.map(fila).join(''):'<div style="font-size:13px;color:#aaa">No hay consultas pendientes.</div>'}
+    ${cerradas?`<details style="margin-top:8px"><summary style="font-size:12px;color:#888;cursor:pointer">${cerradas} cerradas</summary>${C.filter(c=>c.estado==='Cerrada').map(fila).join('')}</details>`:''}
+  </div>`;
+}
+async function estadoCons(id,estado){
+  const r=await dbPatch('consultas_web',{estado},`?id=eq.${id}`);if(!r)return;
+  const c=(S.consultas||[]).find(x=>x.id===id);if(c)c.estado=estado;
+  if(S.page==='web')document.getElementById('mc').innerHTML=pgWeb();
 }
 async function estadoWeb(id,estado){
   const r=await dbPatch('pedidos_web',{estado},`?id=eq.${id}`);
