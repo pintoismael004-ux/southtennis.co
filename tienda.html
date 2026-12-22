@@ -292,6 +292,26 @@ textarea.inp{min-height:70px;resize:vertical}
 .upl{border:2px dashed var(--ink);background:#fff;padding:14px;text-align:center;cursor:pointer;display:block;margin-bottom:12px}
 .upl b{font-family:var(--mono);font-size:13px}
 .upl img{max-height:180px;margin:10px auto 0;border:1.5px solid var(--ink)}
+.eur{font-family:var(--mono);font-size:.55em;font-weight:700;letter-spacing:.08em;background:var(--yel);color:var(--ink);padding:1px 5px;vertical-align:middle;border:1.5px solid var(--ink)}
+.lbl2 .eur{font-size:10px}
+.lbl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px}
+.guia-b{background:none;border:0;border-bottom:2px solid var(--red);font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink);padding:4px 0;cursor:pointer;text-transform:none;letter-spacing:0}
+.gt{position:fixed;inset:0;z-index:80;background:rgba(20,18,16,.6);display:flex;align-items:flex-end;justify-content:center}
+.gt[hidden]{display:none}
+.gt-in{position:relative;background:var(--cream);border:2px solid var(--ink);width:min(560px,100%);max-height:88vh;overflow:auto;padding:22px 16px 18px;box-shadow:0 -6px 0 var(--red)}
+@media(min-width:620px){.gt{align-items:center}.gt-in{box-shadow:8px 8px 0 var(--red)}}
+.gt h3{font-family:var(--disp);font-weight:400;font-size:30px;text-transform:uppercase;line-height:1;padding-right:44px}
+.gt-p,.gt-tip{font-size:14px;line-height:1.55;margin-top:10px}
+.gt-tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:14px}
+.gt table{width:100%;border-collapse:collapse;border:2px solid var(--ink);background:#fff;font-family:var(--mono);font-size:14px;text-align:center}
+.gt caption{background:var(--ink);color:#fff;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:7px}
+.gt th{background:var(--cream);font-size:11px;padding:7px 4px;border-bottom:2px solid var(--ink)}
+.gt td{padding:7px 4px;border-top:1px solid #e2ddd7}
+.gt .on{background:var(--yel);font-weight:700}
+.gt-tip{background:#fff;border:2px dashed var(--ink);padding:10px 12px}
+.gt-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.gt-acts .chip{text-decoration:none;display:inline-flex;align-items:center}
+.gt-ok{background:var(--red);color:#fff}
 .nov{padding-bottom:8px}
 .nov-r{display:grid;grid-auto-flow:column;grid-auto-columns:min(70%,230px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 4px 14px 2px;scrollbar-width:thin}
 .nov-r .card{scroll-snap-align:start}
@@ -569,6 +589,40 @@ footer .legal b{color:#fff}
   <div class="lb-bar"><span id="lb-cap"></span><span id="lb-act"></span><span class="lb-hint">Toca la foto para acercar · pellizca para hacer zoom</span></div>
 </div>
 
+<!-- Guía de tallas: se abre encima del zapato que estás viendo, sin salir de él -->
+<div class="gt" id="gt" role="dialog" aria-modal="true" aria-labelledby="gt-t" hidden>
+  <div class="gt-in">
+    <button class="x" id="gt-x" aria-label="Cerrar guía de tallas">×</button>
+    <h3 id="gt-t">Guía de tallas</h3>
+    <p class="gt-p">Las tallas de la tienda están en <b>talla europea (EUR)</b>. Busca tu talla en la columna EUR o compárala con tu talla colombiana (CO), US o con lo que mide tu pie en centímetros.</p>
+    <div class="gt-tb">
+      <table>
+        <caption>Caballero</caption>
+        <thead><tr><th scope="col" class="on">EUR</th><th scope="col">CO</th><th scope="col">US</th><th scope="col">CM</th></tr></thead>
+        <tbody>
+          <tr><td class="on">40</td><td>37</td><td>7</td><td>25</td></tr>
+          <tr><td class="on">41</td><td>38</td><td>8</td><td>26</td></tr>
+          <tr><td class="on">42</td><td>39/40</td><td>8,5/9</td><td>26,5</td></tr>
+          <tr><td class="on">43</td><td>41</td><td>9,5</td><td>27</td></tr>
+          <tr><td class="on">44</td><td>42</td><td>10</td><td>28</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <caption>Dama</caption>
+        <thead><tr><th scope="col" class="on">EUR</th><th scope="col">CO</th><th scope="col">US</th><th scope="col">CM</th></tr></thead>
+        <tbody>
+          <tr><td class="on">36</td><td>35</td><td>5/5,5</td><td>22,5</td></tr>
+          <tr><td class="on">37</td><td>36</td><td>6</td><td>23,5</td></tr>
+          <tr><td class="on">38</td><td>37</td><td>6,5/7</td><td>24</td></tr>
+          <tr><td class="on">39</td><td>38</td><td>7,5/8</td><td>25</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="gt-tip"><b>¿Cómo saber tu talla exacta?</b> Mira la marquilla (la etiqueta dentro de la lengüeta) de unos tenis que te queden bien: ahí sale la talla EUR y los CM. Si dudas entre dos tallas, mándanos la foto de la marquilla por WhatsApp y te ayudamos.</p>
+    <div class="gt-acts"><a class="chip" id="gt-wa" href="#" target="_blank" rel="noopener">Enviar foto de mi marquilla</a><button class="chip gt-ok" id="gt-ok">Listo, volver al zapato</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -695,7 +749,7 @@ function armar(inv,ali){
   prods.sort((a,b)=>(b.tallasHoy.length>0)-(a.tallasHoy.length>0)||a.nombre.localeCompare(b.nombre));
   byName=new Map(prods.map(p=>[p.nombre,p]));
   const todas=[...new Set(prods.flatMap(p=>p.tallas))].sort((a,b)=>a-b);
-  $('tallas').innerHTML=`<span class="lbl">TU TALLA</span>`+todas.map(t=>`<button class="tchip" data-t="${t}" aria-pressed="false">${t}</button>`).join('');
+  $('tallas').innerHTML=`<span class="lbl">TU TALLA EUR</span>`+todas.map(t=>`<button class="tchip" data-t="${t}" aria-pressed="false">${t}</button>`).join('');
 }
 const precioTalla=(p,t)=>{const r=p.rows.find(r=>+r.talla===+t&&r.precio>0);return r?r.precio:p.precio;};
 const genTxt=g=>g==='DAMA'?'Dama':g==='CABALLERO'?'Caballero':'Unisex';
@@ -742,7 +796,7 @@ function porTalla(L,list){
   if(!ts.length)h+=`<div class="tip"><b>Hoy no tenemos ${talla!=null?'talla '+talla:'esa referencia'} en tienda</b>Pero te la pedimos en tu talla: llega en ${esc(cfg.dias_pedido)}.</div>`;
   for(const t of ts){
     const ms=list.filter(p=>p.hoy.has(t));
-    h+=`<div class="sec-h tg-h"><span class="tg-n">${t}</span><div><h2>Talla ${t}</h2><p>${ms.length} modelo${ms.length>1?'s':''} · entrega hoy</p></div></div><div class="grid">${ms.map(p=>card(p,t)).join('')}</div>`;
+    h+=`<div class="sec-h tg-h"><span class="tg-n">${t}</span><div><h2>Talla ${t} <small class="eur">EUR</small></h2><p>${ms.length} modelo${ms.length>1?'s':''} · entrega hoy</p></div></div><div class="grid">${ms.map(p=>card(p,t)).join('')}</div>`;
   }
   h+=`<div class="tip"><b>¿No está tu talla en el modelo que quieres?</b>Cualquier referencia te la pedimos en tu talla (${esc(cfg.dias_pedido)}).
     <div class="acts"><button class="chip" id="vmod">Ver todos los modelos</button><button class="chip" data-consulta style="background:var(--red);color:#fff">📷 Enviar foto del zapato</button></div></div>`;
@@ -811,7 +865,20 @@ function cerrar(sinFoco){
   if(!sinFoco&&lastFocus)lastFocus.focus();
 }
 $('ovl').onclick=()=>cerrar();
+/* ── guía de tallas: se abre encima del zapato o de la consulta, sin cerrarlos ── */
+let focoGt=null;
+function abrirGuia(){
+  focoGt=document.activeElement;
+  const n=sel&&$('sheet').classList.contains('open')?sel.p.nombre:'';
+  $('gt-wa').href=waUrl(`Hola South Tennis, te mando la foto de la marquilla de mis tenis para saber mi talla${n?' del '+n:''}.`);
+  $('gt').hidden=false;$('gt-x').focus();
+}
+function cerrarGuia(){$('gt').hidden=true;if(focoGt)focoGt.focus()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-guia]')){e.preventDefault();abrirGuia()}});
+$('gt-x').onclick=$('gt-ok').onclick=cerrarGuia;
+$('gt').onclick=e=>{if(e.target===$('gt'))cerrarGuia()};
 document.addEventListener('keydown',e=>{
+  if(!$('gt').hidden){if(e.key==='Escape'){e.stopImmediatePropagation();cerrarGuia()}return}
   if(!$('lb').hidden){if(e.key==='Escape')cerrarFoto();else if(e.key==='ArrowRight')pasarFoto(1);else if(e.key==='ArrowLeft')pasarFoto(-1);return}
   if(e.key==='Escape')cerrar();
 });
@@ -868,7 +935,7 @@ function pintarProd(){
       <h3 id="pv-t">${esc(p.nombre)}</h3>
       <span class="gn">${genTxt(p.gen)}</span>
       <span class="pr">${fmt(pr)}</span>
-      <span class="lbl2">Elige tu talla</span>
+      <div class="lbl-row"><span class="lbl2">Elige tu talla <span class="eur">EUR</span></span><button class="guia-b" type="button" data-guia>📏 Guía de tallas</button></div>
       <div class="szs">${p.tallas.map(x=>{const h=p.hoy.has(x);return`<button class="szb ${h?'hoy':'ped'}" data-t="${x}" aria-pressed="${x===t}" aria-label="Talla ${x}, ${h?'entrega hoy':'bajo pedido'}">${x}<small>${h?'HOY':'PEDIDO'}</small></button>`}).join('')}</div>
       <p class="legend"><b style="color:var(--ok)">HOY</b>: está en la tienda, te llega hoy en Montería. <b>PEDIDO</b>: lo pedimos para ti, llega en ${esc(cfg.dias_pedido)}.</p>
       <p class="rep">Réplica 1.1 · no es un producto original. <a href="#aviso-legal" onclick="cerrar()">Más info</a></p>
@@ -1086,7 +1153,7 @@ function pintarConsulta(){
     <p class="legend" style="margin-bottom:14px">Mándanos la foto del zapato que buscas (de Instagram, una captura o una foto). Te respondemos por WhatsApp con el precio y cuándo llega. Los pedidos llegan en ${esc(cfg.dias_pedido)}.</p>
     <label class="upl" for="c-foto"><b>${cons.foto?'✓ Foto lista · tocar para cambiar':'📷 Subir foto del zapato'}</b>${cons.url?`<img src="${cons.url}" alt="Zapato que buscas">`:''}</label>
     <input type="file" id="c-foto" accept="image/*" class="sr">
-    <label class="flbl" for="c-tal">Tu talla</label>
+    <label class="flbl" for="c-tal">Tu talla (EUR) · <button class="guia-b" type="button" data-guia>Guía de tallas</button></label>
     <select class="inp" id="c-tal"><option value="">Elige tu talla</option>${tallas.map(t=>`<option ${String(t)===cons.talla?'selected':''}>${t}</option>`).join('')}</select>
     <label class="flbl" for="c-ref">Modelo o marca (si lo sabes)</label>
     <input class="inp" id="c-ref" placeholder="Ej: Jordan 4 negro" value="${esc(cons.ref)}" maxlength="120">
