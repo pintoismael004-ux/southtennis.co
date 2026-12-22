@@ -8,6 +8,7 @@
 <meta property="og:title" content="South Tennis — Tienda de sneakers">
 <meta property="og:description" content="Entrega inmediata en Montería, bajo pedido en tu talla y envíos a toda Colombia.">
 <meta name="theme-color" content="#F00000">
+<link rel="icon" type="image/svg+xml" href="img/logo-south.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -33,9 +34,10 @@ img{display:block;max-width:100%}
 /* header */
 .hdr{position:sticky;top:0;z-index:30;background:var(--cream);border-bottom:2px solid var(--ink);height:var(--hdr)}
 .hdr .wrap{display:flex;align-items:center;gap:10px;height:100%}
-.logo{display:flex;flex-direction:column;align-items:center;background:var(--red);color:#fff;padding:5px 12px 4px;text-decoration:none;line-height:1;box-shadow:3px 3px 0 var(--ink)}
-.logo b{font-family:var(--disp);font-weight:400;font-size:22px;letter-spacing:.02em}
-.logo small{font-size:7.5px;letter-spacing:.5em;text-indent:.5em;font-weight:600}
+.logo{display:block;line-height:0;transition:transform .2s}
+.logo img{height:46px;width:auto}
+.logo:hover{transform:rotate(-3deg) scale(1.04)}
+.f-logo{height:64px;width:auto;display:block;margin-bottom:12px}
 .hdr nav{margin-left:auto;display:flex;gap:6px;align-items:center}
 .hbtn{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;padding:9px 10px;min-height:42px;text-transform:uppercase}
 .hbtn:hover{text-decoration:underline}
@@ -333,7 +335,7 @@ textarea.inp{min-height:70px;resize:vertical}
 
 <header class="hdr">
   <div class="wrap">
-    <a class="logo" href="#top" aria-label="South Tennis, inicio"><b>SOUTH</b><small>TENNIS</small></a>
+    <a class="logo" href="#top" aria-label="South Tennis, inicio"><img src="img/logo-south.svg" alt="South Tennis" width="100" height="46"></a>
     <nav>
       <button class="hbtn" id="btn-seg">Mi pedido</button>
       <button class="hbtn cartbtn" id="btn-cart" aria-label="Abrir carrito">Carrito <span class="n" id="cart-n">0</span></button>
@@ -474,6 +476,7 @@ textarea.inp{min-height:70px;resize:vertical}
 
 <footer>
   <div class="wrap">
+    <img class="f-logo" src="img/logo-south-blanco.svg" alt="South Tennis" width="138" height="64" loading="lazy" style="flex-basis:100%;max-width:138px">
     <span>© <span id="year"></span> South Tennis · Montería</span>
     <span><a href="catalogo.html">Catálogo</a> · <a href="politicas.html">Políticas</a></span>
   </div>
