@@ -164,7 +164,17 @@ async function api(m,t,b,q='',silent=false){
   return txt?JSON.parse(txt):[];
 }
 const dbGet=(t,q)=>api('GET',t,null,q||'');
-const dbPost=(t,b)=>api('POST',t,b);
+/* Los movimientos de caja por transferencia llevan la ruta de su comprobante (columna caja.comprobante,
+   ver supabase/telegram.sql); así el bot de Telegram lo manda con el aviso.
+   Si la columna aún no existe, el movimiento se guarda sin ella para no perderlo. */
+let sinColComp=false;
+const dbPost=async(t,b)=>{
+  if(t==='caja'&&b&&!b.comprobante){
+    const c=tomarComp(b);
+    if(c&&!sinColComp){const r=await api('POST','caja',{...b,comprobante:c},'',true);if(r)return r;sinColComp=true;}
+  }
+  return api('POST',t,b);
+};
 const dbPatch=(t,b,q)=>api('PATCH',t,b,q);
 const dbDel=(t,q)=>api('DELETE',t,null,q);
 /* Guarda la venta con el costo del par en ese momento (columna ventas.costo_unit).
@@ -241,7 +251,24 @@ function enviarWAFallback(file,texto){
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();
   window.open(`https://wa.me/${WA_NUM}?text=${encodeURIComponent(texto+'\n\n(Adjunta la imagen descargada)')}`,'_blank');
 }
-// Exige la foto del comprobante cuando el pago no es en efectivo y la envía por WhatsApp.
+// Comprobantes ya subidos que esperan su movimiento de caja: dbPost('caja') toma el del mismo monto y forma de pago
+const COMP_PEND=[];
+function tomarComp(b){
+  const i=COMP_PEND.findIndex(x=>x.monto===b.monto&&x.pago===b.forma_pago&&Date.now()-x.t<30*60000);
+  return i<0?null:COMP_PEND.splice(i,1)[0].path;
+}
+// Sube la foto al bucket privado "comprobantes" (carpeta por mes). Devuelve la ruta o null si falló.
+async function subirComp(file){
+  const d=new Date();
+  const path=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`;
+  try{
+    const r=await Sesion.fetch(`${SB}/storage/v1/object/comprobantes/${path}`,{method:'POST',headers:{'Content-Type':file.type||'image/jpeg'},body:file});
+    if(!r.ok){console.error('comprobante',r.status,await r.text());return null;}
+    return path;
+  }catch(e){console.error('comprobante',e);return null;}
+}
+// Exige la foto del comprobante cuando el pago no es en efectivo y la sube al sistema (llega al Telegram con el movimiento).
+// Si no se puede subir, ofrece mandarla por WhatsApp como antes.
 // Devuelve true si se puede guardar el movimiento, false si el usuario canceló.
 function pedirComp(m){
   if(!esTransf(m.pago))return Promise.resolve(true);
@@ -250,7 +277,7 @@ function pedirComp(m){
     const bg=document.createElement('div');bg.className='modal-bg';
     bg.innerHTML=`<div class="modal">
       <div style="font-size:16px;font-weight:600;margin-bottom:4px"><i class="ti ti-receipt" style="color:#0C447C"></i> Comprobante obligatorio</div>
-      <div style="font-size:12px;color:#888;margin-bottom:12px">Pago por <b>${esc(m.pago)}</b>. Toma o sube la foto del comprobante y envíala por WhatsApp al <b>+57 324 272 9986</b> antes de guardar.</div>
+      <div style="font-size:12px;color:#888;margin-bottom:12px">Pago por <b>${esc(m.pago)}</b>. Toma o sube la foto del comprobante antes de guardar. Queda guardada en el sistema y llega al Telegram.</div>
       <div style="background:#F8F8F8;border-radius:8px;padding:10px;font-size:13px;margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#aaa">${esc(m.tipo)}</span><b>${fmt(m.monto)}</b></div>
         <div style="color:#666;margin-top:3px">${esc(m.desc)}</div>
@@ -261,13 +288,23 @@ function pedirComp(m){
         <div id="comp-st" style="font-size:12px;color:#888;text-align:center;margin-top:6px">Sin foto</div>
         <img id="comp-prev" class="comp-prev" style="display:none" alt="Comprobante">
       </div>
-      <button class="btn btn-wa btn-full" id="comp-send" disabled><i class="ti ti-brand-whatsapp"></i> Enviar por WhatsApp y guardar</button>
+      <div id="comp-web"></div>
+      <button class="btn btn-b btn-full" id="comp-send" disabled><i class="ti ti-cloud-upload"></i> Subir comprobante y guardar</button>
       <button class="btn btn-full" id="comp-cancel" style="margin-top:8px">Cancelar</button>
     </div>`;
     document.body.appendChild(bg);
     const $=id=>bg.querySelector('#'+id);
     const cerrar=ok=>{bg.remove();res(ok);};
     $('comp-cancel').onclick=()=>cerrar(false);
+    // Comprobantes que subieron los clientes en la tienda web (últimos 14 días): se usan sin tomar otra foto
+    api('GET','pedidos_web','',`?pago=eq.Transferencia&comprobante=not.is.null&estado=neq.Cancelado&created_at=gte.${new Date(Date.now()-14*864e5).toISOString()}&order=id.desc&limit=8&select=codigo,cliente,total,comprobante`,true).then(ws=>{
+      if(!ws||!ws.length||!document.body.contains(bg))return;
+      const box=$('comp-web');
+      box.innerHTML=`<div style="font-size:11px;color:#888;font-weight:600;margin:10px 0 6px;text-transform:uppercase">O usa el de un pedido web</div>`+
+        ws.map((w,i)=>`<button class="btn btn-sm btn-full" data-w="${i}" style="margin-bottom:6px;justify-content:space-between"><span><i class="ti ti-world"></i> ${esc(w.codigo)} · ${esc(w.cliente)}</span><b>${fmt(w.total)}</b></button>`).join('');
+      box.onclick=e=>{const b=e.target.closest('button[data-w]');if(!b)return;const w=ws[+b.dataset.w];
+        COMP_PEND.push({monto:m.monto,pago:m.pago,path:w.comprobante,t:Date.now()});toast(`Comprobante del pedido ${w.codigo} ✓`);cerrar(true);};
+    });
     $('comp-in').onchange=async e=>{
       const f=e.target.files&&e.target.files[0];if(!f)return;
       $('comp-st').textContent='Procesando foto...';$('comp-send').disabled=true;
@@ -277,6 +314,11 @@ function pedirComp(m){
     };
     $('comp-send').onclick=async()=>{
       if(!file){toast('Falta la foto del comprobante',false);return;}
+      const btn=$('comp-send');btn.disabled=true;btn.innerHTML='<i class="ti ti-loader"></i> Subiendo...';
+      const path=await subirComp(file);
+      if(path){COMP_PEND.push({monto:m.monto,pago:m.pago,path,t:Date.now()});cerrar(true);return;}
+      btn.disabled=false;btn.innerHTML='<i class="ti ti-cloud-upload"></i> Subir comprobante y guardar';
+      if(!confirm('No se pudo subir el comprobante (revisa la conexión).\n\n¿Enviarlo por WhatsApp y guardar el movimiento de todas formas?'))return;
       const texto=compTexto(m);
       if(navigator.canShare&&navigator.canShare({files:[file]})){
         try{await navigator.share({files:[file],text:texto});}
@@ -452,6 +494,7 @@ async function cargar(p){
   }else if(p==='inventario'){const[inv,sm]=await Promise.all([dbGet('inventario','?order=talla,nombre'),dbGet('stock_minimo','?order=ref')]);S.inventario=inv||[];S.stockMin=sm||[];}
   else if(p==='vender'){const[inv,al]=await Promise.all([dbGet('inventario','?cant=gt.0&order=talla,nombre'),api('GET','aliados','','?activo=eq.true&order=nombre,talla',true)]);S.inventario=inv||[];S.aliados=al||[];S.vTalla=null;S.vProd=null;}
   else if(p==='pedidos')S.pedidos=await dbGet('pedidos','?order=id.desc')||[];
+  else if(p==='web'){const[w,tc]=await Promise.all([api('GET','pedidos_web','','?order=id.desc&limit=100',true),api('GET','tienda_config','','?limit=1',true)]);S.web=w||[];S.tcfg=(tc&&tc[0])||{};}
   else if(p==='caja'){S.caja=await dbGet('caja','?order=id.desc')||[];const c=await dbGet('config','?limit=1');setCfg(c);}
   else if(p==='creditos'){const[cr,inv]=await Promise.all([dbGet('creditos','?order=id.desc'),dbGet('inventario','?cant=gt.0&order=nombre,talla')]);S.creditos=cr||[];S.inventario=inv||[];}
   else if(p==='nomina'){const[n,c]=await Promise.all([dbGet('nomina','?order=id.desc'),dbGet('comisiones','?order=id.desc')]);S.nomina=n||[];S.comisiones=c||[];}
@@ -522,6 +565,7 @@ const MAIN_PAGES=[
   {id:'inventario',icon:'ti-stack-2',label:'Inventario'},
 ];
 const MORE_PAGES=[
+  {id:'web',icon:'ti-world',label:'Pedidos web'},
   {id:'consulta',icon:'ti-photo-search',label:'Consultar talla'},
   {id:'catalogo',icon:'ti-book',label:'Catálogo'},
   {id:'tareas',icon:'ti-checklist',label:'Tareas'},
@@ -539,7 +583,7 @@ const MORE_PAGES=[
 function renderApp(){
   const ALL_PAGES=[...MAIN_PAGES,...MORE_PAGES,...(isAdmin()?[{id:'ajustes',icon:'ti-settings',label:'Ajustes'}]:[])];
   const SECTIONS=[
-    {label:'OPERACIONES',pages:['dashboard','vender','consulta','pedidos','catalogo','tareas']},
+    {label:'OPERACIONES',pages:['dashboard','vender','consulta','pedidos','web','catalogo','tareas']},
     {label:'GESTIÓN',pages:['inventario','aliados','caja','finanzas','socios']},
     {label:'MÁS',pages:['creditos','pedidos-proveedor','nomina','cierres','comisiones','empaques']},
     ...(isAdmin()?[{label:'ADMIN',pages:['ajustes']}]:[]),
@@ -585,7 +629,7 @@ function toggleMore(){
 }
 
 function renderPage(){
-  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes,aliados:pgAliados,catalogo:pgCatalogo,consulta:pgConsulta};
+  const pages={dashboard:pgDash,tareas:pgTareas,inventario:pgInv,vender:pgVender,pedidos:pgPedidos,caja:pgCaja,finanzas:pgFin,socios:pgSocios,creditos:pgCreditos,'pedidos-proveedor':pgPedidosProv,nomina:pgNomina,cierres:pgCierres,comisiones:pgCom,empaques:pgEmp,ajustes:pgAjustes,aliados:pgAliados,catalogo:pgCatalogo,consulta:pgConsulta,web:pgWeb};
   return pages[S.page]?pages[S.page]():`<div class="card">Página no encontrada</div>`;
 }
 
@@ -2489,6 +2533,94 @@ regMov=una(regMov);delMov=una(delMov);pagarGF=una(pagarGF);addGasto=una(addGasto
 regCredito=una(regCredito);abonarCredito=una(abonarCredito);abonarCreditoLibre=una(abonarCreditoLibre);cerrarCredito=una(cerrarCredito);delCredito=una(delCredito);
 recibirPedidoProv=una(recibirPedidoProv);regPedidoProv=una(regPedidoProv);autoOrden=una(autoOrden);
 regNomina=una(regNomina);pagarNomina=una(pagarNomina);cierreMes=una(cierreMes);limpiarCaja=una(limpiarCaja);saveProd=una(saveProd);
+
+/* ═══ PEDIDOS WEB (tienda.html · supabase/tienda.sql) ═══
+   Los pedidos que hacen los clientes en la tienda. Aquí se cambian de estado (el cliente lo ve en "Mi pedido")
+   y se abre WhatsApp con el mensaje. El pago NO entra solo a caja: se registra como siempre en Vender o Pedidos,
+   y en la ventana del comprobante se puede usar el que subió el cliente. */
+const ESTADOS_WEB=['Nuevo','Confirmado','Enviado','Entregado','Cancelado'];
+const COLOR_WEB={Nuevo:'#E65100',Confirmado:'#185FA5',Enviado:'#6A1B9A',Entregado:'#1F5014',Cancelado:'#999'};
+function msgWebCliente(p){
+  const n=String(p.cliente||'').split(' ')[0];
+  const items=(p.items||[]).map(i=>`• ${i.nombre} talla ${i.talla}${i.qty>1?' x'+i.qty:''}`).join('\n');
+  const T={
+    Nuevo:`Hola ${n}, recibimos tu pedido ${p.codigo} en South Tennis:\n${items}\nTotal: ${fmt(p.total)}.\nEn un momento te confirmamos.`,
+    Confirmado:`Hola ${n}, tu pedido ${p.codigo} quedó confirmado ✅\n${items}\n${p.bajo_pedido?'Te avisamos apenas llegue.':p.entrega==='Recoger en tienda'?'Ya puedes pasar por él a la Cra 11 #45-30, Centro.':'Pronto te lo enviamos.'}`,
+    Enviado:`Hola ${n}, tu pedido ${p.codigo} ${p.entrega==='Recoger en tienda'?'ya está listo para recoger en la Cra 11 #45-30, Centro':'ya va en camino 🚚'}.`,
+    Entregado:`Hola ${n}, gracias por tu compra en South Tennis 🙌 ¡Disfrútalos! Síguenos en Instagram @southtennis.co`,
+    Cancelado:`Hola ${n}, tu pedido ${p.codigo} fue cancelado. Escríbenos si tienes alguna duda.`,
+  };
+  return T[p.estado]||T.Nuevo;
+}
+function pgWeb(){
+  const L=S.web||[];const nuevos=L.filter(p=>p.estado==='Nuevo').length;
+  const tc=S.tcfg||{};
+  const card=p=>{
+    const f=new Date(p.created_at);
+    const tel=String(p.telefono||'').replace(/\D/g,'');
+    return`<div class="card" style="border-left:4px solid ${COLOR_WEB[p.estado]||'#ccc'}">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start">
+        <div><div style="font-weight:700;font-size:15px">${esc(p.cliente)} <span style="font-family:monospace;color:#888;font-size:12px">${esc(p.codigo)}</span></div>
+          <div style="font-size:12px;color:#888">${f.toLocaleDateString('es-CO')} ${f.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'})} · ${esc(p.telefono)}</div></div>
+        <div style="text-align:right"><div style="font-weight:700;font-size:16px">${fmt(p.total)}</div><div style="font-size:12px;color:#888">${esc(p.pago)}${p.envio?' · envío '+fmt(p.envio):''}</div></div>
+      </div>
+      <div style="margin:8px 0;font-size:13px">${(p.items||[]).map(i=>`<div>• <b>${esc(i.nombre)}</b> T${esc(i.talla)}${i.qty>1?' ×'+i.qty:''} — ${fmt(i.precio*i.qty)} ${i.tipo==='pedido'?'<span class="badge" style="background:#111;color:#fff">BAJO PEDIDO</span>':(+i.stock_ahora>0?'<span class="badge" style="background:#EAF3DE;color:#1F5014">HOY</span>':'<span class="badge" style="background:#FFF3E0;color:#E65100">SIN STOCK PROPIO</span>')}</div>`).join('')}</div>
+      <div style="font-size:12px;color:#666;margin-bottom:8px"><i class="ti ti-truck"></i> ${esc(p.entrega)}${p.direccion?': '+esc(p.direccion):''}${p.entrega==='Envío nacional'?', '+esc(p.ciudad||''):''}${p.notas?`<br><i class="ti ti-note"></i> ${esc(p.notas)}`:''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <select onchange="estadoWeb(${p.id},this.value)" style="width:auto;min-height:32px;padding:4px 8px;font-size:12px;font-weight:600;color:${COLOR_WEB[p.estado]||'#333'}">${ESTADOS_WEB.map(e=>`<option ${e===p.estado?'selected':''}>${e}</option>`).join('')}</select>
+        ${p.comprobante?`<button class="btn btn-sm btn-b" onclick="verCompWeb('${esc(p.comprobante)}')"><i class="ti ti-receipt"></i> Comprobante</button>`:''}
+        <a class="btn btn-sm btn-wa" href="https://wa.me/57${tel.slice(-10)}?text=${encodeURIComponent(msgWebCliente(p))}" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>
+      </div>
+    </div>`;
+  };
+  return`<div class="ph"><h2 class="pt"><i class="ti ti-world" style="color:var(--red)"></i> Pedidos web</h2>
+    <a class="btn btn-sm" href="tienda.html" target="_blank" rel="noopener" style="margin-left:auto"><i class="ti ti-external-link"></i> Ver tienda</a></div>
+  <div class="card" style="font-size:12px;color:#666;background:#FFFBEA;border-color:#F3E3A0">El pago de un pedido web <b>no entra solo a caja</b>. Cuando lo confirmes, regístralo como siempre en <b>Vender</b> (entrega inmediata) o en <b>Pedidos</b> (bajo pedido). En la ventana del comprobante sale el que subió el cliente para usarlo sin volver a tomar foto.</div>
+  ${L.length?`<div style="font-size:12px;color:#888;margin:0 0 8px">${nuevos?`<b style="color:#E65100">${nuevos} nuevo${nuevos>1?'s':''}</b> · `:''}${L.length} pedidos recientes</div>`+L.map(card).join(''):`<div class="card" style="text-align:center;color:#aaa">Todavía no hay pedidos de la tienda web.</div>`}
+  ${isAdmin()?`<div class="card"><div class="ct">Ajustes de la tienda</div>
+    <div style="font-size:12px;color:#888;margin-bottom:10px">Esto es lo que ven los clientes al pagar. Si un dato está vacío, no se muestra.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+      <div class="frow"><label>Nequi</label><input id="tc-nequi" value="${esc(tc.nequi||'')}" placeholder="3XX XXX XXXX"/></div>
+      <div class="frow"><label>Bancolombia</label><input id="tc-banco" value="${esc(tc.bancolombia||'')}" placeholder="Ahorros 000-000000-00"/></div>
+      <div class="frow"><label>Llave Bre-B (opcional)</label><input id="tc-llave" value="${esc(tc.llave||'')}"/></div>
+      <div class="frow"><label>Titular</label><input id="tc-tit" value="${esc(tc.titular||'')}" placeholder="Nombre y cédula/NIT"/></div>
+      <div class="frow"><label>Domicilio Montería ($, 0 = gratis)</label><input id="tc-dom" type="number" value="${tc.domicilio||0}"/></div>
+      <div class="frow"><label>Envío nacional ($, 0 = flete al recibir)</label><input id="tc-env" type="number" value="${tc.envio_nacional||0}"/></div>
+      <div class="frow"><label>Tiempo bajo pedido</label><input id="tc-dias" value="${esc(tc.dias_pedido||'')}" placeholder="5 a 8 días hábiles"/></div>
+    </div>
+    <button class="btn btn-r" onclick="guardarTienda()"><i class="ti ti-device-floppy"></i> Guardar</button></div>`:''}`;
+}
+async function estadoWeb(id,estado){
+  const r=await dbPatch('pedidos_web',{estado},`?id=eq.${id}`);
+  if(!r)return;
+  const p=(S.web||[]).find(x=>x.id===id);if(p)p.estado=estado;
+  toast(`Pedido ${estado.toLowerCase()} ✓ · avísale al cliente por WhatsApp`);
+  document.getElementById('mc').innerHTML=pgWeb();
+}
+// Enlace temporal (10 min) a la foto del comprobante (bucket privado)
+async function urlCompPriv(path){
+  try{
+    const r=await Sesion.fetch(`${SB}/storage/v1/object/sign/comprobantes/${path.split('/').map(encodeURIComponent).join('/')}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:600})});
+    if(!r.ok)return null;
+    return SB+'/storage/v1'+(await r.json()).signedURL;
+  }catch(e){return null}
+}
+async function verCompWeb(path){
+  const w=window.open('','_blank');
+  const u=await urlCompPriv(path);
+  if(!u){if(w)w.close();toast('No se pudo abrir el comprobante',false);return;}
+  if(w)w.location=u;else location.href=u;
+}
+async function guardarTienda(){
+  const v=id=>document.getElementById(id).value.trim();
+  const datos={nequi:v('tc-nequi'),bancolombia:v('tc-banco'),llave:v('tc-llave'),titular:v('tc-tit'),
+    domicilio:Math.max(0,parseInt(v('tc-dom'))||0),envio_nacional:Math.max(0,parseInt(v('tc-env'))||0),
+    dias_pedido:v('tc-dias')||'5 a 8 días hábiles',updated_at:new Date().toISOString()};
+  const r=await dbPatch('tienda_config',datos,'?id=eq.1');
+  if(r&&r.length){S.tcfg={...S.tcfg,...datos};toast('Datos de la tienda guardados ✓');}
+  else if(r)toast('Falta correr tienda.sql en Supabase',false);
+}
+estadoWeb=una(estadoWeb);guardarTienda=una(guardarTienda);
 
 S.session=Sesion.cargar();
 render();

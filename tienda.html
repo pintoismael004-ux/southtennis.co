@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>South Tennis — Tienda</title>
+<meta name="description" content="Compra tus sneakers en South Tennis, Montería. Entrega inmediata, bajo pedido en tu talla y envíos a toda Colombia.">
+<meta property="og:title" content="South Tennis — Tienda de sneakers">
+<meta property="og:description" content="Entrega inmediata en Montería, bajo pedido en tu talla y envíos a toda Colombia.">
+<meta name="theme-color" content="#F00000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#F00000; --cream:#F7F4F1; --ink:#2E2B27; --yel:#FFEB00; --line:#D9D4CE; --mute:#6F6A63; --ok:#1F7A35;
+  --disp:'Anton',Impact,sans-serif; --txt:'Montserrat',system-ui,sans-serif; --mono:'Space Mono',ui-monospace,monospace;
+  --hdr:60px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--hdr) + 110px)}
+html,body{overflow-x:hidden}
+body{background:var(--cream);color:var(--ink);font-family:var(--txt);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+body.lock{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+a{color:inherit}
+img{display:block;max-width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+/* header */
+.hdr{position:sticky;top:0;z-index:30;background:var(--cream);border-bottom:2px solid var(--ink);height:var(--hdr)}
+.hdr .wrap{display:flex;align-items:center;gap:10px;height:100%}
+.logo{display:flex;flex-direction:column;align-items:center;background:var(--red);color:#fff;padding:5px 12px 4px;text-decoration:none;line-height:1;box-shadow:3px 3px 0 var(--ink)}
+.logo b{font-family:var(--disp);font-weight:400;font-size:22px;letter-spacing:.02em}
+.logo small{font-size:7.5px;letter-spacing:.5em;text-indent:.5em;font-weight:600}
+.hdr nav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.hbtn{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;padding:9px 10px;min-height:42px;text-transform:uppercase}
+.hbtn:hover{text-decoration:underline}
+.cartbtn{background:var(--ink);color:#fff;display:flex;align-items:center;gap:8px;padding:9px 14px}
+.cartbtn .n{background:var(--yel);color:var(--ink);min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;font-size:12px;padding:0 6px}
+
+/* hero */
+.hero{padding:34px 0 26px;border-bottom:2px solid var(--ink);overflow:hidden}
+.hero .wrap{display:grid;gap:18px}
+.kick{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.hero h1{font-family:var(--disp);font-weight:400;font-size:clamp(46px,11vw,112px);line-height:.92;text-transform:uppercase;letter-spacing:.005em}
+.hero h1 em{font-style:normal;color:var(--red)}
+.hero p.lead{max-width:560px;font-size:16px}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px;margin-top:6px}
+.perk{border:2px solid var(--ink);background:#fff;padding:12px 14px}
+.perk b{display:block;font-family:var(--disp);font-weight:400;font-size:20px;letter-spacing:.02em;text-transform:uppercase}
+.perk span{font-size:13px;color:var(--mute)}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--red);color:#fff;font-family:var(--disp);font-weight:400;font-size:20px;letter-spacing:.05em;text-transform:uppercase;padding:13px 24px;min-height:52px;text-decoration:none;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);justify-self:start}
+.cta:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+
+/* filtros */
+.bar{position:sticky;top:var(--hdr);z-index:20;background:var(--cream);border-bottom:2px solid var(--ink);padding:10px 0}
+.bar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{border:2px solid var(--ink);background:var(--cream);font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.08em;padding:7px 12px;min-height:40px;text-transform:uppercase}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.find{flex:1 1 160px;min-width:0;border:2px solid var(--ink);background:#fff;padding:8px 12px;min-height:40px;font-family:var(--mono);font-size:14px}
+.tallas{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
+.tallas::-webkit-scrollbar{display:none}
+.tallas .lbl{font-family:var(--mono);font-size:11px;color:var(--mute);align-self:center;white-space:nowrap;letter-spacing:.1em}
+.tchip{flex:0 0 auto;width:44px;height:40px;border:2px solid var(--ink);background:#fff;font-family:var(--mono);font-weight:700;font-size:14px}
+.tchip[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+
+/* grilla */
+main{padding:6px 0 40px}
+.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:26px 0 12px}
+.sec-h h2{font-family:var(--disp);font-weight:400;font-size:clamp(26px,5vw,40px);text-transform:uppercase;line-height:1}
+.sec-h p{font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:720px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:#fff;border:2px solid var(--ink);display:flex;flex-direction:column;text-align:left;width:100%;transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.card .ph{aspect-ratio:1/1;background:#fff;border-bottom:2px solid var(--ink);position:relative;overflow:hidden;display:grid;place-items:center}
+.card .ph img{width:100%;height:100%;object-fit:contain;padding:6px}
+.noimg{font-family:var(--disp);font-size:24px;color:var(--line);text-transform:uppercase;text-align:center;padding:10px}
+.badge{position:absolute;top:8px;left:8px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.08em;padding:4px 7px;text-transform:uppercase}
+.b-hoy{background:var(--yel);color:var(--ink);border:1.5px solid var(--ink)}
+.b-ped{background:var(--ink);color:#fff}
+.card .info{padding:10px 10px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.card .nm{font-family:var(--disp);font-weight:400;font-size:19px;line-height:1.05;text-transform:uppercase;letter-spacing:.01em}
+.card .gn{font-family:var(--mono);font-size:11px;color:var(--mute);text-transform:uppercase}
+.card .pr{font-weight:700;font-size:16px;margin-top:auto;padding-top:4px}
+.card .sz{font-family:var(--mono);font-size:11px;color:var(--ok);font-weight:700}
+.state{padding:50px 10px;text-align:center;font-family:var(--mono);font-size:14px;color:var(--mute)}
+.state .chip{margin-top:12px}
+.tip{border:2px dashed var(--ink);padding:14px;font-size:14px;margin-top:20px;background:#fff}
+.tip b{font-family:var(--disp);font-weight:400;font-size:18px;text-transform:uppercase;display:block}
+
+/* info */
+.how{border-top:2px solid var(--ink);padding:36px 0;background:#fff}
+.how h2,.visit h2{font-family:var(--disp);font-weight:400;font-size:clamp(30px,6vw,48px);text-transform:uppercase;line-height:1;margin-bottom:16px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;counter-reset:s}
+.step{border:2px solid var(--ink);padding:16px;position:relative;background:var(--cream)}
+.step::before{counter-increment:s;content:counter(s);font-family:var(--disp);font-size:44px;color:var(--red);line-height:1;display:block;margin-bottom:6px}
+.step b{display:block;font-size:15px;margin-bottom:4px}
+.step p{font-size:14px;color:var(--mute)}
+.visit{border-top:2px solid var(--ink);padding:36px 0;background:var(--red);color:#fff}
+.visit .grid2{display:grid;gap:18px}
+@media(min-width:800px){.visit .grid2{grid-template-columns:1.2fr 1fr;align-items:center}}
+.visit p{font-size:15px;margin-bottom:8px}
+.visit a.w{display:inline-block;background:#fff;color:var(--ink);font-family:var(--mono);font-weight:700;padding:10px 14px;text-decoration:none;margin:4px 6px 4px 0;border:2px solid var(--ink)}
+footer{background:var(--ink);color:#cfcac4;padding:22px 0 90px;font-size:13px}
+footer a{color:#fff}
+footer .wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
+
+/* WhatsApp flotante */
+.wa{position:fixed;right:14px;bottom:14px;z-index:25;width:56px;height:56px;border-radius:50%;background:#25D366;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.wa svg{width:30px;height:30px;fill:#fff}
+
+/* overlay, hoja de producto y carrito */
+.ovl{position:fixed;inset:0;background:rgba(20,18,16,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.ovl.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:50;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--cream);border-top:2px solid var(--ink);transform:translateY(105%);transition:transform .25s ease;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.open{transform:none}
+@media(min-width:820px){
+  .sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(880px,94vw);max-height:90vh;border:2px solid var(--ink);box-shadow:8px 8px 0 var(--ink);transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+  .sheet.open{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+}
+.x{position:absolute;top:8px;right:8px;width:42px;height:42px;font-size:26px;line-height:1;background:var(--cream);border:2px solid var(--ink);z-index:2}
+.pv{display:grid}
+@media(min-width:820px){.pv{grid-template-columns:1fr 1fr}}
+.pv .big{background:#fff;aspect-ratio:1/1;display:grid;place-items:center;border-bottom:2px solid var(--ink);cursor:zoom-in;overflow:hidden}
+@media(min-width:820px){.pv .big{border-bottom:0;border-right:2px solid var(--ink)}}
+.pv .big img{width:100%;height:100%;object-fit:contain;padding:10px;transition:transform .25s}
+.pv .big.z img{transform:scale(1.9);cursor:zoom-out}
+.pv .det{padding:18px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.pv h3{font-family:var(--disp);font-weight:400;font-size:clamp(30px,6vw,44px);line-height:1;text-transform:uppercase;padding-right:44px}
+.pv .gn{font-family:var(--mono);font-size:12px;color:var(--mute);text-transform:uppercase}
+.pv .pr{font-size:24px;font-weight:700}
+.lbl2{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.szs{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px}
+.szb{border:2px solid var(--ink);background:#fff;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:16px;line-height:1.1}
+.szb small{font-size:9px;letter-spacing:.05em;font-weight:700;margin-top:2px}
+.szb.hoy small{color:var(--ok)}
+.szb.ped{border-style:dashed;color:var(--mute)}
+.szb.ped small{color:var(--mute)}
+.szb[aria-pressed="true"]{background:var(--ink);color:#fff;border-style:solid}
+.szb[aria-pressed="true"] small{color:var(--yel)}
+.legend{font-size:12px;color:var(--mute)}
+.note{font-size:13px;padding:10px 12px;border-left:4px solid var(--red);background:#fff}
+.add{background:var(--red);color:#fff;font-family:var(--disp);font-weight:400;font-size:20px;letter-spacing:.05em;text-transform:uppercase;min-height:54px;border:2px solid var(--ink);width:100%}
+.add:disabled{background:#bdb7b0;color:#fff;cursor:not-allowed}
+.ghost{border:2px solid var(--ink);background:#fff;font-family:var(--mono);font-weight:700;font-size:13px;min-height:46px;width:100%;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+
+.drawer{position:fixed;z-index:50;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--cream);border-left:2px solid var(--ink);transform:translateX(105%);transition:transform .25s ease;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.d-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:2px solid var(--ink);min-height:62px}
+.d-head h2{font-family:var(--disp);font-weight:400;font-size:26px;text-transform:uppercase;line-height:1;flex:1}
+.d-head .x{position:static}
+.d-head .back{font-family:var(--mono);font-weight:700;font-size:13px;min-height:42px;padding:0 6px}
+.d-body{flex:1;overflow:auto;padding:14px}
+.d-foot{border-top:2px solid var(--ink);padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#fff}
+.it{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.it img,.it .ni{width:64px;height:64px;object-fit:contain;background:#fff;border:1.5px solid var(--ink)}
+.it b{font-family:var(--disp);font-weight:400;font-size:17px;text-transform:uppercase;display:block;line-height:1.1}
+.it small{display:block;font-family:var(--mono);font-size:11px;color:var(--mute)}
+.it .tp{font-family:var(--mono);font-size:10px;font-weight:700;padding:2px 5px;display:inline-block;margin-top:3px}
+.it .tp.hoy{background:var(--yel)}
+.it .tp.ped{background:var(--ink);color:#fff}
+.qty{display:flex;align-items:center;gap:4px;margin-top:4px}
+.qty button{width:30px;height:30px;border:1.5px solid var(--ink);background:#fff;font-weight:700}
+.qty span{min-width:20px;text-align:center;font-family:var(--mono)}
+.it .p{font-weight:700;text-align:right;white-space:nowrap}
+.it .rm{font-size:11px;color:var(--mute);text-decoration:underline;margin-top:6px;display:block}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.tot span:first-child{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em}
+.tot span:last-child{font-family:var(--disp);font-size:28px}
+.sub{display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px}
+.empty{text-align:center;padding:50px 10px;color:var(--mute)}
+fieldset{border:0;margin:0 0 16px}
+legend,.flbl{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;display:block}
+.inp{width:100%;border:2px solid var(--ink);background:#fff;padding:10px 12px;min-height:46px;margin-bottom:12px;font-size:16px}
+textarea.inp{min-height:70px;resize:vertical}
+.opt{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--ink);background:#fff;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.opt input{margin-top:3px;accent-color:var(--red);width:18px;height:18px;flex:0 0 auto}
+.opt b{display:block;font-size:14px}
+.opt span{font-size:12.5px;color:var(--mute)}
+.opt .c{margin-left:auto;font-weight:700;font-size:13px;white-space:nowrap}
+.opt.dis{opacity:.45;cursor:not-allowed}
+.bank{border:2px solid var(--ink);background:#fff;padding:12px;margin:4px 0 12px}
+.bank .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.bank .r:last-child{border-bottom:0}
+.bank .r span{font-size:12px;color:var(--mute)}
+.bank .r b{font-family:var(--mono);font-size:14px}
+.copy{font-family:var(--mono);font-size:11px;font-weight:700;border:1.5px solid var(--ink);padding:4px 8px;background:var(--cream)}
+.upl{border:2px dashed var(--ink);background:#fff;padding:14px;text-align:center;cursor:pointer;display:block;margin-bottom:12px}
+.upl b{font-family:var(--mono);font-size:13px}
+.upl img{max-height:180px;margin:10px auto 0;border:1.5px solid var(--ink)}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:20px;margin-bottom:6px}
+.ok-box{text-align:center;padding:10px 0}
+.ok-box .code{font-family:var(--disp);font-size:46px;letter-spacing:.08em;background:var(--yel);border:2px solid var(--ink);display:inline-block;padding:4px 18px;margin:10px 0}
+.ok-box h3{font-family:var(--disp);font-weight:400;font-size:32px;text-transform:uppercase;line-height:1}
+.ok-box p{font-size:14px;color:var(--mute);margin:6px 0}
+.wa-btn{background:#25D366;color:#fff;border-color:#1a9e4b}
+.tl{list-style:none;margin:14px 0;border-left:3px solid var(--line);padding-left:16px}
+.tl li{position:relative;padding:6px 0;color:var(--mute);font-size:14px}
+.tl li::before{content:"";position:absolute;left:-23px;top:10px;width:11px;height:11px;border-radius:50%;background:var(--line);border:2px solid var(--cream)}
+.tl li.on{color:var(--ink);font-weight:700}
+.tl li.on::before{background:var(--red)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-family:var(--mono);font-size:13px;padding:10px 16px;z-index:70;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="South Tennis, inicio"><b>SOUTH</b><small>TENNIS</small></a>
+    <nav>
+      <button class="hbtn" id="btn-seg">Mi pedido</button>
+      <button class="hbtn cartbtn" id="btn-cart" aria-label="Abrir carrito">Carrito <span class="n" id="cart-n">0</span></button>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <div class="wrap">
+    <p class="kick">Montería · Envíos a toda Colombia</p>
+    <h1>Tus sneakers,<br><em>en tu talla.</em></h1>
+    <p class="lead">Lo que ves disponible te lo entregamos hoy en Montería. ¿No está tu talla? La pedimos para ti.</p>
+    <div class="perks">
+      <div class="perk"><b>Entrega inmediata</b><span>Domicilio en Montería o recoges en la tienda.</span></div>
+      <div class="perk"><b>Bajo pedido</b><span>Cualquier referencia en tu talla. Llega en <span class="dias">5 a 8 días hábiles</span>.</span></div>
+      <div class="perk"><b>Envíos nacionales</b><span>Te lo mandamos a cualquier ciudad del país.</span></div>
+    </div>
+    <a class="cta" href="#catalogo">Ver zapatos ↓</a>
+  </div>
+</section>
+
+<div class="bar" id="catalogo" role="search">
+  <div class="wrap">
+    <div class="row">
+      <button class="chip" data-g="TODOS" aria-pressed="true">Todos</button>
+      <button class="chip" data-g="DAMA" aria-pressed="false">Dama</button>
+      <button class="chip" data-g="CABALLERO" aria-pressed="false">Caballero</button>
+      <label class="sr" for="find">Buscar referencia</label>
+      <input class="find" id="find" type="search" placeholder="Buscar: AF1, Samba, NB…" autocomplete="off">
+    </div>
+    <div class="tallas" id="tallas" aria-label="Filtrar por talla"></div>
+  </div>
+</div>
+
+<main class="wrap" id="lista" aria-live="polite"><div class="state">Cargando zapatos…</div></main>
+
+<section class="how" aria-labelledby="how-t">
+  <div class="wrap">
+    <h2 id="how-t">Cómo comprar</h2>
+    <div class="steps">
+      <div class="step"><b>Elige tu par y tu talla</b><p>Las tallas marcadas <b>HOY</b> están en la tienda. Las demás llegan bajo pedido.</p></div>
+      <div class="step"><b>Dinos cómo lo recibes</b><p>Recoges en la tienda, domicilio en Montería o envío a tu ciudad.</p></div>
+      <div class="step"><b>Paga y listo</b><p>Transferencia (subes el comprobante en la página) o contra entrega en Montería. Te confirmamos por WhatsApp.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="visit" aria-labelledby="vis-t">
+  <div class="wrap grid2">
+    <div>
+      <h2 id="vis-t">Visítanos</h2>
+      <p>Cra 11 #45-30, barrio Centro — Montería.</p>
+      <p>Pruébatelos antes de llevarlos. Todas las tallas están sujetas a confirmación.</p>
+      <a class="w" href="https://www.google.com/maps/search/?api=1&query=CRA%2011%20%2345-30%20Centro%20Monter%C3%ADa" target="_blank" rel="noopener">Cómo llegar</a>
+      <a class="w" id="wa-vis" href="#" target="_blank" rel="noopener">WhatsApp 324 272 9986</a>
+      <a class="w" href="https://instagram.com/southtennis.co" target="_blank" rel="noopener">@southtennis.co</a>
+    </div>
+    <div>
+      <p><b>Bajo pedido:</b> se paga completo por transferencia y llega en <span class="dias">5 a 8 días hábiles</span>.</p>
+      <p><b>Envíos nacionales:</b> se pagan por transferencia.</p>
+      <p><b>Contra entrega:</b> solo en Montería, para productos con entrega inmediata.</p>
+      <p><a href="politicas.html" style="color:#fff;font-weight:700">Políticas de cambio y devolución →</a></p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="year"></span> South Tennis · Montería</span>
+    <span><a href="catalogo.html">Catálogo</a> · <a href="politicas.html">Políticas</a></span>
+  </div>
+</footer>
+
+<a class="wa" id="wa-fab" href="#" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-1-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.8 8.8 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.8 5 2.1.9 3 1 4 .8.7-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5l-.5-.3z"/></svg>
+</a>
+
+<div class="ovl" id="ovl"></div>
+
+<!-- hoja de producto -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="pv-t" aria-hidden="true">
+  <button class="x" id="sheet-x" aria-label="Cerrar">×</button>
+  <div class="pv" id="pv"></div>
+</div>
+
+<!-- carrito y compra -->
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-t" aria-hidden="true">
+  <div class="d-head">
+    <button class="back" id="d-back" hidden>← Atrás</button>
+    <h2 id="d-t">Tu carrito</h2>
+    <button class="x" id="d-x" aria-label="Cerrar">×</button>
+  </div>
+  <div class="d-body" id="d-body"></div>
+  <div class="d-foot" id="d-foot"></div>
+</aside>
+
+<!-- seguimiento -->
+<div class="sheet" id="seg" role="dialog" aria-modal="true" aria-labelledby="seg-t" aria-hidden="true">
+  <button class="x" id="seg-x" aria-label="Cerrar">×</button>
+  <div style="padding:20px 16px 26px;max-width:520px;margin:0 auto">
+    <h3 id="seg-t" style="font-family:var(--disp);font-weight:400;font-size:34px;text-transform:uppercase;line-height:1;margin-bottom:14px">¿Cómo va mi pedido?</h3>
+    <label class="flbl" for="s-cod">Código del pedido</label>
+    <input class="inp" id="s-cod" autocomplete="off" style="text-transform:uppercase" maxlength="8">
+    <label class="flbl" for="s-tel">Celular con el que pediste</label>
+    <input class="inp" id="s-tel" type="tel" inputmode="numeric" autocomplete="tel">
+    <p class="err" id="s-err" role="alert"></p>
+    <button class="add" id="s-go">Consultar</button>
+    <div id="s-res"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════
+   South Tennis — tienda web
+   · Lee el inventario público (mismas columnas que catalogo.html) y las bodegas aliadas.
+   · Los datos de pago, el costo de envío y los días del bajo pedido vienen de tienda_config
+     (se editan en el sistema → Pedidos web).
+   · El pedido se guarda con la función crear_pedido_web (supabase/tienda.sql), que toma los precios
+     del inventario. Llega al sistema (Pedidos web) y al Telegram con la foto del comprobante.
+   ════════════════════════════════════════════════════════════════════ */
+const SB='https://imjdjitpxuwulpsgezdf.supabase.co';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImltamRqaXRweHV3dWxwc2dlemRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExOTA3NjgsImV4cCI6MjA5Njc2Njc2OH0.Qz0uaCqGumORrkq0UNXcXnmG-hjTgiYMDxCM_I-AU2M';
+const WA='573242729986';
+const H={apikey:KEY,Authorization:'Bearer '+KEY};
+
+// Tallas que se pueden pedir bajo pedido, según el género de la referencia
+const RANGO={DAMA:[35,36,37,38,39,40],CABALLERO:[38,39,40,41,42,43,44,45],MIXTO:[35,36,37,38,39,40,41,42,43,44,45]};
+// Igual que catalogo.html: referencias que siempre se muestran disponibles en estas tallas
+const SIEMPRE={'AF1':[36,37,38,39,40,41,42,43,44],'SAMBA':[36,37,38,39]};
+
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Math.round(n||0).toLocaleString('es-CO');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const waUrl=t=>`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
+const norm=s=>String(s||'').trim().toUpperCase();
+
+let prods=[],byName=new Map(),cfg={dias_pedido:'5 a 8 días hábiles',domicilio:0,envio_nacional:0,nequi:'',bancolombia:'',titular:'',llave:''};
+let genero='TODOS',talla=null,q='',loaded=false,loadErr=false;
+let cart=[];try{cart=JSON.parse(localStorage.getItem('st_tienda_cart')||'[]')}catch(e){cart=[]}
+const saveCart=()=>{try{localStorage.setItem('st_tienda_cart',JSON.stringify(cart))}catch(e){}};
+
+$('year').textContent=new Date().getFullYear();
+$('wa-fab').href=$('wa-vis').href=waUrl('Hola South Tennis, vengo de la tienda web.');
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* ── datos ── */
+async function cargar(){
+  loadErr=false;
+  try{
+    const[ri,ra,rc]=await Promise.all([
+      fetch(`${SB}/rest/v1/inventario?select=id,nombre,talla,genero,cant,precio,foto_url&order=nombre,talla`,{headers:H}),
+      fetch(`${SB}/rest/v1/aliados?select=id,nombre,talla,genero,foto_url&order=nombre,talla`,{headers:H}).catch(()=>null),
+      fetch(`${SB}/rest/v1/tienda_config?select=*&limit=1`,{headers:H}).catch(()=>null),
+    ]);
+    if(!ri.ok)throw new Error('inventario '+ri.status);
+    const inv=await ri.json();
+    const ali=ra&&ra.ok?await ra.json():[];
+    if(rc&&rc.ok){const c=await rc.json();if(c[0])cfg={...cfg,...c[0]};}
+    armar(inv,ali);
+    loaded=true;
+  }catch(e){console.error(e);loadErr=true;}
+  document.querySelectorAll('.dias').forEach(el=>el.textContent=cfg.dias_pedido||'unos días');
+  syncCart();render();renderCartCount();
+}
+
+// Agrupa por referencia: tallas para entrega inmediata (stock propio, bodegas aliadas y SIEMPRE) y tallas bajo pedido
+function armar(inv,ali){
+  const g=new Map();
+  for(const r of inv){
+    const n=norm(r.nombre);if(!n)continue;
+    if(!g.has(n))g.set(n,{nombre:n,rows:[],generos:new Set(),foto:null,hoy:new Map()});
+    const p=g.get(n);p.rows.push(r);p.generos.add(norm(r.genero)||'MIXTO');
+    if(!p.foto&&r.foto_url)p.foto=r.foto_url;
+    if((r.cant||0)>0)p.hoy.set(+r.talla,(p.hoy.get(+r.talla)||0)+r.cant);
+  }
+  for(const a of ali){const p=g.get(norm(a.nombre));if(p&&!p.hoy.has(+a.talla))p.hoy.set(+a.talla,1);if(p&&!p.foto&&a.foto_url)p.foto=a.foto_url;}
+  for(const[n,ts]of Object.entries(SIEMPRE)){const p=g.get(n);if(p)ts.forEach(t=>{if(!p.hoy.has(t))p.hoy.set(t,1)});}
+  prods=[];
+  for(const p of g.values()){
+    const precios=p.rows.map(r=>r.precio||0).filter(x=>x>0);
+    if(!precios.length)continue;   // sin precio no se vende en línea
+    p.precio=Math.max(...precios);
+    const gs=[...p.generos].filter(x=>x!=='MIXTO');
+    p.gen=gs.length===1?gs[0]:'MIXTO';
+    const tallasHoy=[...p.hoy.keys()].sort((a,b)=>a-b);
+    const rango=RANGO[p.gen]||RANGO.MIXTO;
+    p.tallas=[...new Set([...rango,...tallasHoy])].sort((a,b)=>a-b);
+    p.tallasHoy=tallasHoy;
+    prods.push(p);
+  }
+  prods.sort((a,b)=>(b.tallasHoy.length>0)-(a.tallasHoy.length>0)||a.nombre.localeCompare(b.nombre));
+  byName=new Map(prods.map(p=>[p.nombre,p]));
+  const todas=[...new Set(prods.flatMap(p=>p.tallas))].sort((a,b)=>a-b);
+  $('tallas').innerHTML=`<span class="lbl">TU TALLA</span>`+todas.map(t=>`<button class="tchip" data-t="${t}" aria-pressed="false">${t}</button>`).join('');
+}
+const precioTalla=(p,t)=>{const r=p.rows.find(r=>+r.talla===+t&&r.precio>0);return r?r.precio:p.precio;};
+const genTxt=g=>g==='DAMA'?'Dama':g==='CABALLERO'?'Caballero':'Unisex';
+
+/* ── lista ── */
+function card(p,modoTalla){
+  const hoy=modoTalla!=null?p.hoy.has(modoTalla):p.tallasHoy.length>0;
+  const badge=hoy?`<span class="badge b-hoy">Entrega hoy</span>`:`<span class="badge b-ped">Bajo pedido</span>`;
+  const img=p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'${esc(p.nombre).replace(/'/g,'')}'}))">`:`<span class="noimg">${esc(p.nombre)}</span>`;
+  const sz=modoTalla!=null?(hoy?`Talla ${modoTalla} disponible hoy`:`Talla ${modoTalla} bajo pedido`):(p.tallasHoy.length?`Hoy: ${p.tallasHoy.join(' · ')}`:'Todas las tallas por pedido');
+  return`<button class="card" data-n="${esc(p.nombre)}" aria-label="${esc(p.nombre)}, ${fmt(p.precio)}">
+    <div class="ph">${img}${badge}</div>
+    <div class="info"><span class="nm">${esc(p.nombre)}</span><span class="gn">${genTxt(p.gen)}</span>
+    <span class="sz" style="${hoy?'':'color:var(--mute)'}">${sz}</span><span class="pr">${fmt(p.precio)}</span></div>
+  </button>`;
+}
+function render(){
+  const L=$('lista');
+  if(loadErr){L.innerHTML=`<div class="state">No pudimos cargar los zapatos. Revisa tu conexión.<br><button class="chip" id="retry">Reintentar</button></div>`;$('retry').onclick=cargar;return}
+  if(!loaded)return;
+  let list=prods.filter(p=>(genero==='TODOS'||p.gen===genero||p.gen==='MIXTO')&&(!q||p.nombre.includes(norm(q))));
+  if(talla!=null)list=list.filter(p=>p.tallas.includes(talla));
+  if(!list.length){
+    L.innerHTML=`<div class="state">No encontramos "${esc(q)}".<br>Escríbenos y te lo conseguimos.<br><a class="chip" style="display:inline-block;text-decoration:none" href="${waUrl('Hola South Tennis, busco: '+(q||'una referencia')+(talla?' talla '+talla:''))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>`;return;
+  }
+  const ya=talla!=null?list.filter(p=>p.hoy.has(talla)):list.filter(p=>p.tallasHoy.length);
+  const ped=list.filter(p=>!ya.includes(p));
+  const tt=talla!=null?` en talla ${talla}`:'';
+  let h='';
+  if(ya.length)h+=`<div class="sec-h"><h2>Entrega inmediata${tt}</h2><p>${ya.length} referencia${ya.length>1?'s':''} · en la tienda hoy</p></div><div class="grid">${ya.map(p=>card(p,talla)).join('')}</div>`;
+  else if(talla!=null)h+=`<div class="tip"><b>Hoy no tenemos talla ${talla} en tienda</b>Pero cualquiera de estas referencias te la pedimos en tu talla.</div>`;
+  if(ped.length)h+=`<div class="sec-h"><h2>Bajo pedido${tt}</h2><p>Llegan en ${esc(cfg.dias_pedido)} · pago completo por transferencia</p></div><div class="grid">${ped.map(p=>card(p,talla)).join('')}</div>`;
+  h+=`<div class="tip"><b>¿No ves la referencia que buscas?</b>Escríbenos con una foto y te decimos precio y tiempo de llegada. <a href="${waUrl('Hola South Tennis, busco esta referencia:')}" target="_blank" rel="noopener" style="font-weight:700">Escribir por WhatsApp →</a></div>`;
+  L.innerHTML=h;
+}
+document.querySelectorAll('.chip[data-g]').forEach(b=>b.onclick=()=>{genero=b.dataset.g;document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('find').oninput=e=>{q=e.target.value.trim();render()};
+$('tallas').onclick=e=>{const b=e.target.closest('.tchip');if(!b)return;const t=+b.dataset.t;talla=talla===t?null:t;document.querySelectorAll('.tchip').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.t===talla));render()};
+$('lista').onclick=e=>{const c=e.target.closest('.card');if(c)abrirProd(c.dataset.n)};
+
+/* ── capas (hoja, carrito, seguimiento) ── */
+let capa=null,lastFocus=null;
+function abrir(el){
+  cerrar(true);lastFocus=document.activeElement;capa=el;
+  el.classList.add('open');el.setAttribute('aria-hidden','false');$('ovl').classList.add('on');document.body.classList.add('lock');
+  setTimeout(()=>{const f=el.querySelector('.x');if(f)f.focus()},50);
+}
+function cerrar(sinFoco){
+  if(!capa)return;capa.classList.remove('open');capa.setAttribute('aria-hidden','true');capa=null;
+  $('ovl').classList.remove('on');document.body.classList.remove('lock');
+  if(!sinFoco&&lastFocus)lastFocus.focus();
+}
+$('ovl').onclick=()=>cerrar();
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
+$('sheet-x').onclick=$('d-x').onclick=$('seg-x').onclick=()=>cerrar();
+
+/* ── producto ── */
+let sel=null;
+function abrirProd(nombre){
+  const p=byName.get(nombre);if(!p)return;
+  sel={p,talla:talla!=null&&p.tallas.includes(talla)?talla:null};
+  pintarProd();abrir($('sheet'));
+}
+function pintarProd(){
+  const{p,talla:t}=sel;
+  const hoy=t!=null&&p.hoy.has(t);
+  const pr=t!=null?precioTalla(p,t):p.precio;
+  $('pv').innerHTML=`
+    <div class="big" id="big">${p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">`:`<span class="noimg">${esc(p.nombre)}</span>`}</div>
+    <div class="det">
+      <h3 id="pv-t">${esc(p.nombre)}</h3>
+      <span class="gn">${genTxt(p.gen)}</span>
+      <span class="pr">${fmt(pr)}</span>
+      <span class="lbl2">Elige tu talla</span>
+      <div class="szs">${p.tallas.map(x=>{const h=p.hoy.has(x);return`<button class="szb ${h?'hoy':'ped'}" data-t="${x}" aria-pressed="${x===t}" aria-label="Talla ${x}, ${h?'entrega hoy':'bajo pedido'}">${x}<small>${h?'HOY':'PEDIDO'}</small></button>`}).join('')}</div>
+      <p class="legend"><b style="color:var(--ok)">HOY</b>: está en la tienda, te llega hoy en Montería. <b>PEDIDO</b>: lo pedimos para ti, llega en ${esc(cfg.dias_pedido)}.</p>
+      ${t!=null&&!hoy?`<p class="note">Talla ${t} <b>bajo pedido</b>: llega en ${esc(cfg.dias_pedido)} y se paga completo por transferencia al hacer el pedido.</p>`:''}
+      ${t!=null&&hoy&&(p.hoy.get(t)||0)===1?`<p class="note" style="border-color:var(--yel)">¡Es el último par en talla ${t}!</p>`:''}
+      <button class="add" id="add" ${t==null?'disabled':''}>${t==null?'Elige una talla':'Agregar al carrito · '+fmt(pr)}</button>
+      <a class="ghost" href="${waUrl(`Hola South Tennis, tengo una pregunta sobre ${p.nombre}${t!=null?' talla '+t:''}.`)}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>
+    </div>`;
+  $('big').onclick=e=>e.currentTarget.classList.toggle('z');
+  $('pv').querySelectorAll('.szb').forEach(b=>b.onclick=()=>{sel.talla=+b.dataset.t;pintarProd();$('pv').querySelector(`.szb[data-t="${sel.talla}"]`).focus()});
+  if(t!=null)$('add').onclick=()=>{agregar(p,t);cerrar();abrirCarrito();};
+}
+
+/* ── carrito ── */
+const keyOf=(n,t)=>n+'|'+t;
+function tipoDe(p,t){return p.hoy.has(t)?'inmediata':'pedido'}
+function maxDe(it){const p=byName.get(it.nombre);return it.tipo==='inmediata'&&p?Math.max(1,Math.min(3,p.hoy.get(it.talla)||1)):3}
+function agregar(p,t){
+  const k=keyOf(p.nombre,t);const ex=cart.find(c=>c.k===k);
+  if(ex){if(ex.qty<maxDe(ex))ex.qty++;else toast('No hay más pares en esa talla');}
+  else cart.push({k,nombre:p.nombre,talla:t,qty:1,tipo:tipoDe(p,t),precio:precioTalla(p,t),foto:p.foto||''});
+  saveCart();renderCartCount();toast('Agregado al carrito');
+}
+// Al cargar, actualiza precios y si la talla sigue en tienda (si ya no, pasa a bajo pedido y se avisa)
+function syncCart(){
+  if(!loaded)return;
+  let cambio=false;
+  cart=cart.filter(c=>{
+    const p=byName.get(c.nombre);if(!p){cambio=true;return false}
+    const tipo=tipoDe(p,c.talla),pr=precioTalla(p,c.talla);
+    if(tipo!==c.tipo||pr!==c.precio)cambio=true;
+    Object.assign(c,{tipo,precio:pr,foto:p.foto||c.foto});c.qty=Math.min(c.qty,maxDe(c));return true;
+  });
+  if(cambio){saveCart();toast('Actualizamos tu carrito con la disponibilidad de hoy')}
+}
+const nItems=()=>cart.reduce((a,c)=>a+c.qty,0);
+const subtotal=()=>cart.reduce((a,c)=>a+c.qty*c.precio,0);
+const hayPedido=()=>cart.some(c=>c.tipo==='pedido');
+function renderCartCount(){$('cart-n').textContent=nItems()}
+
+let paso='carrito',form={cliente:'',telefono:'',entrega:'Recoger en tienda',ciudad:'',direccion:'',notas:'',pago:'Transferencia'},compFile=null,compUrl='',enviando=false;
+try{const f=JSON.parse(localStorage.getItem('st_tienda_cliente')||'null');if(f)Object.assign(form,{cliente:f.cliente||'',telefono:f.telefono||''})}catch(e){}
+
+function abrirCarrito(){paso='carrito';pintarDrawer();abrir($('drawer'))}
+$('btn-cart').onclick=abrirCarrito;
+$('d-back').onclick=()=>{paso='carrito';pintarDrawer()};
+
+function envioDe(e){return e==='Domicilio Montería'?(cfg.domicilio||0):e==='Envío nacional'?(cfg.envio_nacional||0):0}
+function pagoPermitido(){
+  if(form.entrega==='Envío nacional')return{ce:false,why:'Los envíos fuera de Montería se pagan por transferencia.'};
+  if(hayPedido())return{ce:false,why:'Tienes productos bajo pedido: se pagan completos por transferencia.'};
+  return{ce:true};
+}
+
+function pintarDrawer(){
+  const B=$('d-body'),F=$('d-foot');
+  $('d-back').hidden=paso!=='datos';
+  if(paso==='carrito'){
+    $('d-t').textContent='Tu carrito';
+    if(!cart.length){B.innerHTML=`<div class="empty">Tu carrito está vacío.<br><br><button class="ghost" id="seguir">Ver zapatos</button></div>`;F.innerHTML='';$('seguir').onclick=()=>{cerrar();location.hash='catalogo'};return}
+    B.innerHTML=cart.map((c,i)=>`<div class="it">
+      ${c.foto?`<img src="${esc(c.foto)}" alt="">`:`<span class="ni"></span>`}
+      <div><b>${esc(c.nombre)}</b><small>Talla ${c.talla}</small>
+        <span class="tp ${c.tipo==='pedido'?'ped':'hoy'}">${c.tipo==='pedido'?'BAJO PEDIDO · '+esc(cfg.dias_pedido):'ENTREGA HOY'}</span>
+        <div class="qty"><button data-a="-" data-i="${i}" aria-label="Quitar uno">−</button><span>${c.qty}</span><button data-a="+" data-i="${i}" aria-label="Agregar uno">+</button></div>
+      </div>
+      <div><span class="p">${fmt(c.precio*c.qty)}</span><button class="rm" data-a="x" data-i="${i}">Quitar</button></div>
+    </div>`).join('')+(hayPedido()?`<p class="note" style="margin-top:12px">Los productos <b>bajo pedido</b> se pagan completos por transferencia y llegan en ${esc(cfg.dias_pedido)}.</p>`:'');
+    B.onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=cart[+b.dataset.i];if(!c)return;
+      if(b.dataset.a==='+'){if(c.qty<maxDe(c))c.qty++;else toast(c.tipo==='inmediata'?'No hay más pares en esa talla':'Máximo 3 por talla')}
+      else if(b.dataset.a==='-'){c.qty--;if(c.qty<1)cart.splice(+b.dataset.i,1)}
+      else cart.splice(+b.dataset.i,1);
+      saveCart();renderCartCount();pintarDrawer()};
+    F.innerHTML=`<div class="tot"><span>SUBTOTAL</span><span>${fmt(subtotal())}</span></div><button class="add" id="go-datos">Continuar compra</button>`;
+    $('go-datos').onclick=()=>{paso='datos';pintarDrawer();B.scrollTop=0};
+    return;
+  }
+  if(paso==='datos'){
+    $('d-t').textContent='Finalizar compra';
+    const pp=pagoPermitido();if(!pp.ce)form.pago='Transferencia';
+    const env=envioDe(form.entrega),total=subtotal()+env;
+    const costo=(e)=>{const v=envioDe(e);return e==='Recoger en tienda'?'Gratis':v?fmt(v):(e==='Envío nacional'?'Flete al recibir':'Gratis')};
+    const bancos=[['Nequi',cfg.nequi],['Bancolombia',cfg.bancolombia],['Llave',cfg.llave],['Titular',cfg.titular]].filter(x=>x[1]);
+    B.innerHTML=`
+      <fieldset><legend>Tus datos</legend>
+        <label class="flbl sr" for="f-nom">Nombre completo</label><input class="inp" id="f-nom" placeholder="Nombre completo" autocomplete="name" value="${esc(form.cliente)}">
+        <label class="flbl sr" for="f-tel">Celular</label><input class="inp" id="f-tel" placeholder="Celular (WhatsApp)" type="tel" inputmode="numeric" autocomplete="tel" value="${esc(form.telefono)}">
+      </fieldset>
+      <fieldset><legend>¿Cómo lo recibes?</legend>
+        ${['Recoger en tienda','Domicilio Montería','Envío nacional'].map(e=>`<label class="opt"><input type="radio" name="ent" value="${e}" ${form.entrega===e?'checked':''}>
+          <div><b>${e==='Envío nacional'?'Envío a otra ciudad':e}</b><span>${e==='Recoger en tienda'?'Cra 11 #45-30, Centro':e==='Domicilio Montería'?'Te lo llevamos a tu casa':'Por transportadora a todo el país'}</span></div><span class="c">${costo(e)}</span></label>`).join('')}
+        ${form.entrega==='Envío nacional'?`<input class="inp" id="f-ciu" placeholder="Ciudad y departamento" value="${esc(form.ciudad)}">`:''}
+        ${form.entrega!=='Recoger en tienda'?`<input class="inp" id="f-dir" placeholder="Dirección, barrio y referencias" autocomplete="street-address" value="${esc(form.direccion)}">`:''}
+      </fieldset>
+      <fieldset><legend>Forma de pago</legend>
+        <label class="opt"><input type="radio" name="pag" value="Transferencia" ${form.pago==='Transferencia'?'checked':''}><div><b>Transferencia</b><span>Nequi o Bancolombia. Subes la foto del comprobante aquí.</span></div></label>
+        <label class="opt ${pp.ce?'':'dis'}"><input type="radio" name="pag" value="Contra entrega" ${form.pago==='Contra entrega'?'checked':''} ${pp.ce?'':'disabled'}><div><b>Contra entrega</b><span>${pp.ce?'Pagas en efectivo al recibir o al recoger.':esc(pp.why)}</span></div></label>
+        ${form.pago==='Transferencia'?`
+          <div class="bank">${bancos.length?bancos.map(([k,v])=>`<div class="r"><div><span>${k}</span><br><b>${esc(v)}</b></div>${k!=='Titular'?`<button class="copy" data-c="${esc(v)}">Copiar</button>`:''}</div>`).join(''):`<div class="r"><div><span>Datos de pago</span><br><b style="font-family:var(--txt);font-size:13px">Escríbenos por WhatsApp y te los enviamos.</b></div></div>`}
+            <div class="r"><div><span>Valor a transferir</span><br><b style="font-size:18px">${fmt(total)}</b></div><button class="copy" data-c="${total}">Copiar</button></div></div>
+          <label class="upl" for="f-comp"><b>${compFile?'✓ Comprobante listo · tocar para cambiar':'📎 Subir foto del comprobante'}</b>${compUrl?`<img src="${compUrl}" alt="Comprobante">`:''}</label>
+          <input type="file" id="f-comp" accept="image/*" class="sr">`:''}
+      </fieldset>
+      <fieldset><legend>Notas (opcional)</legend><textarea class="inp" id="f-not" placeholder="Algo que debamos saber">${esc(form.notas)}</textarea></fieldset>`;
+    const leer=()=>{form.cliente=($('f-nom')||{}).value?.trim()??form.cliente;form.telefono=($('f-tel')||{}).value?.trim()??form.telefono;
+      if($('f-ciu'))form.ciudad=$('f-ciu').value.trim();if($('f-dir'))form.direccion=$('f-dir').value.trim();if($('f-not'))form.notas=$('f-not').value.trim();};
+    B.querySelectorAll('input[name=ent]').forEach(r=>r.onchange=()=>{leer();form.entrega=r.value;pintarDrawer()});
+    B.querySelectorAll('input[name=pag]').forEach(r=>r.onchange=()=>{leer();form.pago=r.value;pintarDrawer()});
+    B.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.c).then(()=>toast('Copiado'))});
+    if($('f-comp'))$('f-comp').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;leer();toast('Procesando foto…');compFile=await reducir(f);if(compUrl)URL.revokeObjectURL(compUrl);compUrl=URL.createObjectURL(compFile);pintarDrawer()};
+    F.innerHTML=`${env?`<div class="sub"><span>Productos</span><span>${fmt(subtotal())}</span></div><div class="sub"><span>Envío</span><span>${fmt(env)}</span></div>`:''}
+      <div class="tot"><span>TOTAL</span><span>${fmt(total)}</span></div>
+      ${form.entrega==='Envío nacional'&&!env?`<p class="legend" style="margin:-6px 0 8px">El flete lo pagas a la transportadora al recibir.</p>`:''}
+      <p class="err" id="f-err" role="alert"></p>
+      <button class="add" id="confirmar" ${enviando?'disabled':''}>${enviando?'Enviando…':'Confirmar pedido'}</button>`;
+    $('confirmar').onclick=()=>{leer();confirmar()};
+    return;
+  }
+  if(paso==='listo'){
+    const r=ultimo;
+    $('d-t').textContent='¡Pedido recibido!';
+    const msg=`Hola South Tennis, acabo de hacer el pedido ${r.codigo} en la tienda web por ${fmt(r.total)} (${r.pago}).`;
+    B.innerHTML=`<div class="ok-box">
+      <h3>¡Gracias, ${esc(r.cliente.split(' ')[0])}!</h3>
+      <p>Tu código de pedido es</p><div class="code">${esc(r.codigo)}</div>
+      <p>Guárdalo: con él y tu celular puedes ver cómo va tu pedido en <b>Mi pedido</b>.</p>
+      <p>${r.pago==='Transferencia'?'Vamos a revisar tu comprobante y':'Vamos a'} confirmarte por WhatsApp${r.bajo?' y avisarte cuando llegue tu pedido':''}.</p>
+    </div>
+    <ul class="tl" style="margin-top:6px">${r.items.map(i=>`<li class="on">${esc(i.nombre)} · T${i.talla}${i.qty>1?' ×'+i.qty:''} — ${i.tipo==='pedido'?'bajo pedido':'entrega inmediata'}</li>`).join('')}</ul>`;
+    F.innerHTML=`<div class="tot"><span>TOTAL</span><span>${fmt(r.total)}</span></div>
+      <a class="ghost wa-btn" href="${waUrl(msg)}" target="_blank" rel="noopener" style="margin-bottom:8px">Avisar por WhatsApp</a>
+      <button class="ghost" id="fin">Seguir comprando</button>`;
+    $('fin').onclick=()=>cerrar();
+  }
+}
+
+// Reduce la foto del comprobante (máx. 1600 px, JPEG) para que suba rápido con datos móviles
+async function reducir(file){
+  try{
+    const url=URL.createObjectURL(file);
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});
+    const sc=Math.min(1,1600/Math.max(img.width,img.height));
+    const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+    const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
+    URL.revokeObjectURL(url);
+    const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));
+    return b?new File([b],'comprobante.jpg',{type:'image/jpeg'}):file;
+  }catch(e){return file}
+}
+
+let ultimo=null;
+async function confirmar(){
+  if(enviando)return;
+  const err=m=>{const e=$('f-err');if(e)e.textContent=m;};
+  const tel=form.telefono.replace(/\D/g,'').slice(-10);
+  if(form.cliente.length<3)return err('Escribe tu nombre completo');
+  if(!/^3\d{9}$/.test(tel))return err('Escribe tu celular de 10 dígitos');
+  if(form.entrega==='Envío nacional'&&form.ciudad.length<3)return err('Escribe la ciudad y el departamento');
+  if(form.entrega!=='Recoger en tienda'&&form.direccion.length<5)return err('Escribe la dirección de entrega');
+  if(form.pago==='Transferencia'&&!compFile)return err('Sube la foto del comprobante de la transferencia');
+  enviando=true;pintarDrawer();
+  try{
+    let comprobante=null;
+    if(form.pago==='Transferencia'){
+      const d=new Date();
+      const path=`web/${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg`;
+      const up=await fetch(`${SB}/storage/v1/object/comprobantes/${path}`,{method:'POST',headers:{...H,'Content-Type':compFile.type||'image/jpeg'},body:compFile});
+      if(!up.ok)throw new Error('No se pudo subir el comprobante. Intenta de nuevo');
+      comprobante=path;
+    }
+    const body={p:{cliente:form.cliente,telefono:tel,entrega:form.entrega,ciudad:form.ciudad,direccion:form.direccion,notas:form.notas,pago:form.pago,comprobante,
+      items:cart.map(c=>({nombre:c.nombre,talla:c.talla,qty:c.qty,tipo:c.tipo}))}};
+    const r=await fetch(`${SB}/rest/v1/rpc/crear_pedido_web`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.message||'No se pudo guardar el pedido. Intenta de nuevo');
+    ultimo={codigo:j.codigo,total:j.total,pago:form.pago,cliente:form.cliente,bajo:hayPedido(),items:cart.map(c=>({...c}))};
+    try{localStorage.setItem('st_tienda_cliente',JSON.stringify({cliente:form.cliente,telefono:tel}));localStorage.setItem('st_tienda_ultimo',JSON.stringify({codigo:j.codigo,telefono:tel}))}catch(e){}
+    cart=[];saveCart();renderCartCount();compFile=null;if(compUrl)URL.revokeObjectURL(compUrl);compUrl='';
+    enviando=false;paso='listo';pintarDrawer();$('d-body').scrollTop=0;
+  }catch(e){
+    enviando=false;pintarDrawer();
+    const el=$('f-err');if(el)el.textContent=/fetch|network/i.test(e.message)?'Sin conexión. Revisa tu internet e intenta de nuevo':e.message;
+  }
+}
+
+/* ── seguimiento ── */
+const PASOS=['Nuevo','Confirmado','Enviado','Entregado'];
+const PASO_TXT={Nuevo:'Recibido: lo estamos revisando',Confirmado:'Confirmado',Enviado:'En camino',Entregado:'Entregado'};
+$('btn-seg').onclick=()=>{
+  try{const u=JSON.parse(localStorage.getItem('st_tienda_ultimo')||'null');if(u){if(!$('s-cod').value)$('s-cod').value=u.codigo;if(!$('s-tel').value)$('s-tel').value=u.telefono}}catch(e){}
+  $('s-err').textContent='';abrir($('seg'));
+};
+$('s-go').onclick=async()=>{
+  const cod=$('s-cod').value.trim().toUpperCase(),tel=$('s-tel').value.replace(/\D/g,'').slice(-10);
+  $('s-err').textContent='';$('s-res').innerHTML='';
+  if(cod.length<4||tel.length<10){$('s-err').textContent='Escribe el código y tu celular';return}
+  $('s-go').disabled=true;
+  try{
+    const r=await fetch(`${SB}/rest/v1/rpc/ver_pedido_web`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({p_codigo:cod,p_telefono:tel})});
+    const j=await r.json();
+    if(!r.ok||!j){$('s-err').textContent='No encontramos un pedido con ese código y celular';return}
+    const i=PASOS.indexOf(j.estado);
+    $('s-res').innerHTML=`<div style="margin-top:18px;border:2px solid var(--ink);background:#fff;padding:14px">
+      <div style="font-family:var(--mono);font-size:12px;color:var(--mute)">PEDIDO ${esc(j.codigo)} · ${new Date(j.fecha).toLocaleDateString('es-CO')}</div>
+      ${j.estado==='Cancelado'?`<p style="font-weight:700;color:var(--red);margin-top:8px">Pedido cancelado. Escríbenos si tienes dudas.</p>`:
+      `<ul class="tl">${PASOS.map((s,k)=>`<li class="${k<=i?'on':''}">${PASO_TXT[s]}${s==='Enviado'&&j.entrega==='Recoger en tienda'?' (listo para recoger)':''}</li>`).join('')}</ul>`}
+      <div style="font-size:14px">${(j.items||[]).map(x=>`${esc(x.nombre)} T${esc(x.talla)}${x.qty>1?' ×'+x.qty:''}${x.tipo==='pedido'?' · bajo pedido':''}`).join('<br>')}</div>
+      <div style="font-weight:700;margin-top:8px">Total ${fmt(j.total)} · ${esc(j.pago)}</div>
+      <a class="ghost wa-btn" style="margin-top:12px" href="${waUrl('Hola South Tennis, pregunto por mi pedido '+j.codigo)}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>`;
+  }catch(e){$('s-err').textContent='Sin conexión. Intenta de nuevo'}
+  finally{$('s-go').disabled=false}
+};
+
+cargar();
+</script>
+</body>
+</html>
