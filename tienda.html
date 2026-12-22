@@ -141,6 +141,10 @@ img{display:block;max-width:100%}
 .tallas::-webkit-scrollbar{display:none}
 .tallas .lbl{font-family:var(--mono);font-size:11px;color:var(--mute);align-self:center;white-space:nowrap;letter-spacing:.1em}
 .tchip{flex:0 0 auto;width:44px;height:40px;border:2px solid var(--ink);background:#fff;font-family:var(--mono);font-weight:700;font-size:14px}
+.vchip{border-color:var(--red);color:var(--red)}
+.vchip[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.tg-h{display:flex;align-items:center;gap:12px}
+.tg-n{font-family:var(--disp);font-size:44px;line-height:1;background:var(--red);color:#fff;padding:4px 12px 2px;border:2px solid var(--ink);flex:0 0 auto}
 .tchip[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
 
 /* grilla */
@@ -204,8 +208,25 @@ footer .wrap{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
 @media(min-width:820px){.pv{grid-template-columns:1fr 1fr}}
 .pv .big{background:#fff;aspect-ratio:1/1;display:grid;place-items:center;border-bottom:2px solid var(--ink);cursor:zoom-in;overflow:hidden}
 @media(min-width:820px){.pv .big{border-bottom:0;border-right:2px solid var(--ink)}}
-.pv .big img{width:100%;height:100%;object-fit:contain;padding:10px;transition:transform .25s}
-.pv .big.z img{transform:scale(1.9);cursor:zoom-out}
+.pv .big img{width:100%;height:100%;object-fit:contain;padding:10px}
+.pv .big{position:relative}
+.ver{position:absolute;right:8px;bottom:8px;background:var(--ink);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:5px 8px;text-transform:uppercase;pointer-events:none}
+/* visor de fotos: foto completa, sin recorte */
+.lb{position:fixed;inset:0;z-index:90;background:rgba(12,11,10,.95);display:flex;flex-direction:column}
+.lb[hidden]{display:none}
+.lb-sc{flex:1;overflow:auto;display:flex;-webkit-overflow-scrolling:touch}
+.lb-sc img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;user-select:none}
+.lb-sc.z img{max-width:none;max-height:none;width:240%;cursor:zoom-out}
+@media(min-width:820px){.lb-sc.z img{width:170%}}
+.lb .x{position:absolute;top:10px;right:10px;z-index:3;background:#fff}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:46px;height:60px;background:rgba(255,255,255,.92);border:2px solid var(--ink);font-size:30px;line-height:1}
+.lb-nav.p{left:8px}.lb-nav.n{right:8px}
+.lb-bar{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px 14px calc(12px + env(safe-area-inset-bottom));color:#fff;font-family:var(--mono);font-size:12px;text-align:center}
+.lb-bar .chip{background:var(--red);color:#fff;border-color:#fff}
+.lb-hint{color:#aaa;font-size:11px;width:100%}
+.gal-g figure,.story-ph{cursor:zoom-in}
+.gal-g figure::after,.story-ph::after{content:"⤢";position:absolute;top:8px;right:8px;width:30px;height:30px;display:grid;place-items:center;background:rgba(255,255,255,.9);border:1.5px solid var(--ink);font-size:16px;opacity:.85}
+.story-ph{position:relative}
 .pv .det{padding:18px 16px 22px;display:flex;flex-direction:column;gap:10px}
 .pv h3{font-family:var(--disp);font-weight:400;font-size:clamp(30px,6vw,44px);line-height:1;text-transform:uppercase;padding-right:44px}
 .pv .gn{font-family:var(--mono);font-size:12px;color:var(--mute);text-transform:uppercase}
@@ -384,6 +405,7 @@ textarea.inp{min-height:70px;resize:vertical}
       <button class="chip" data-g="TODOS" aria-pressed="true">Todos</button>
       <button class="chip" data-g="DAMA" aria-pressed="false">Dama</button>
       <button class="chip" data-g="CABALLERO" aria-pressed="false">Caballero</button>
+      <button class="chip vchip" id="vtalla" aria-pressed="false" title="Ver los zapatos agrupados por talla">▦ Por talla</button>
       <label class="sr" for="find">Buscar referencia</label>
       <input class="find" id="find" type="search" placeholder="Buscar: AF1, Samba, NB…" autocomplete="off">
     </div>
@@ -501,6 +523,14 @@ textarea.inp{min-height:70px;resize:vertical}
   </div>
 </div>
 
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto completa" hidden>
+  <button class="x" id="lb-x" aria-label="Cerrar foto">×</button>
+  <button class="lb-nav p" id="lb-p" aria-label="Foto anterior">‹</button>
+  <div class="lb-sc" id="lb-sc"><img id="lb-img" alt=""></div>
+  <button class="lb-nav n" id="lb-n" aria-label="Foto siguiente">›</button>
+  <div class="lb-bar"><span id="lb-cap"></span><span id="lb-act"></span><span class="lb-hint">Toca la foto para acercar · pellizca para hacer zoom</span></div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -529,7 +559,7 @@ const waUrl=t=>`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 const norm=s=>String(s||'').trim().toUpperCase();
 
 let prods=[],byName=new Map(),cfg={dias_pedido:'5 a 8 días hábiles',domicilio:0,envio_nacional:0,nequi:'',bancolombia:'',titular:'',llave:''};
-let genero='TODOS',talla=null,q='',loaded=false,loadErr=false;
+let vista='modelo',genero='TODOS',talla=null,q='',loaded=false,loadErr=false;
 let cart=[];try{cart=JSON.parse(localStorage.getItem('st_tienda_cart')||'[]')}catch(e){cart=[]}
 const saveCart=()=>{try{localStorage.setItem('st_tienda_cart',JSON.stringify(cart))}catch(e){}};
 
@@ -598,7 +628,7 @@ function card(p,modoTalla){
   const badge=hoy?`<span class="badge b-hoy">Entrega hoy</span>`:`<span class="badge b-ped">Bajo pedido</span>`;
   const img=p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'${esc(p.nombre).replace(/'/g,'')}'}))">`:`<span class="noimg">${esc(p.nombre)}</span>`;
   const sz=modoTalla!=null?(hoy?`Talla ${modoTalla} disponible hoy`:`Talla ${modoTalla} bajo pedido`):(p.tallasHoy.length?`Hoy: ${p.tallasHoy.join(' · ')}`:'Todas las tallas por pedido');
-  return`<button class="card" data-n="${esc(p.nombre)}" aria-label="${esc(p.nombre)}, ${fmt(p.precio)}">
+  return`<button class="card" data-n="${esc(p.nombre)}"${modoTalla!=null?` data-t="${modoTalla}"`:''} aria-label="${esc(p.nombre)}, ${fmt(p.precio)}">
     <div class="ph">${img}${badge}</div>
     <div class="info"><span class="nm">${esc(p.nombre)}</span><span class="gn">${genTxt(p.gen)}</span>
     <span class="sz" style="${hoy?'':'color:var(--mute)'}">${sz}</span><span class="pr">${fmt(p.precio)}</span></div>
@@ -613,6 +643,7 @@ function render(){
   if(!list.length){
     L.innerHTML=`<div class="state">No encontramos "${esc(q)}".<br>Mándanos la foto y te lo conseguimos bajo pedido.<br><button class="chip" data-consulta style="background:var(--red);color:#fff;border-color:var(--ink)">📷 Enviar foto del zapato</button></div>`;return;
   }
+  if(vista==='talla'){porTalla(L,list);return}
   const ya=talla!=null?list.filter(p=>p.hoy.has(talla)):list.filter(p=>p.tallasHoy.length);
   const ped=list.filter(p=>!ya.includes(p));
   const tt=talla!=null?` en talla ${talla}`:'';
@@ -626,10 +657,27 @@ function render(){
   L.querySelectorAll('.card').forEach((c,i)=>{c.classList.add('rv');c.style.setProperty('--d',(i%4)*.06+'s')});
   revelar(L);
 }
+function porTalla(L,list){
+  const ts=[...new Set(list.flatMap(p=>[...p.hoy.keys()]))].filter(t=>talla==null||t===talla).sort((a,b)=>a-b);
+  let h='';
+  if(!ts.length)h+=`<div class="tip"><b>Hoy no tenemos ${talla!=null?'talla '+talla:'esa referencia'} en tienda</b>Pero te la pedimos en tu talla: llega en ${esc(cfg.dias_pedido)}.</div>`;
+  for(const t of ts){
+    const ms=list.filter(p=>p.hoy.has(t));
+    h+=`<div class="sec-h tg-h"><span class="tg-n">${t}</span><div><h2>Talla ${t}</h2><p>${ms.length} modelo${ms.length>1?'s':''} · entrega hoy</p></div></div><div class="grid">${ms.map(p=>card(p,t)).join('')}</div>`;
+  }
+  h+=`<div class="tip"><b>¿No está tu talla en el modelo que quieres?</b>Cualquier referencia te la pedimos en tu talla (${esc(cfg.dias_pedido)}).
+    <div class="acts"><button class="chip" id="vmod">Ver todos los modelos</button><button class="chip" data-consulta style="background:var(--red);color:#fff">📷 Enviar foto del zapato</button></div></div>`;
+  L.innerHTML=h;
+  const vm=$('vmod');if(vm)vm.onclick=()=>{ponerVista('modelo');$('catalogo').scrollIntoView({behavior:'smooth'})};
+  L.querySelectorAll('.card').forEach((c,i)=>{c.classList.add('rv');c.style.setProperty('--d',(i%4)*.06+'s')});
+  revelar(L);
+}
+function ponerVista(v){vista=v;$('vtalla').setAttribute('aria-pressed',v==='talla');render()}
+$('vtalla').onclick=()=>ponerVista(vista==='talla'?'modelo':'talla');
 document.querySelectorAll('.chip[data-g]').forEach(b=>b.onclick=()=>{genero=b.dataset.g;document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 $('find').oninput=e=>{q=e.target.value.trim();render()};
 $('tallas').onclick=e=>{const b=e.target.closest('.tchip');if(!b)return;const t=+b.dataset.t;talla=talla===t?null:t;document.querySelectorAll('.tchip').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.t===talla));render()};
-$('lista').onclick=e=>{const c=e.target.closest('.card');if(c)abrirProd(c.dataset.n)};
+$('lista').onclick=e=>{const c=e.target.closest('.card');if(c)abrirProd(c.dataset.n,c.dataset.t!=null?+c.dataset.t:null)};
 
 /* ── movimiento: aparecer al bajar, palabras que cambian, cita, carrusel y fotos con profundidad ── */
 const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -664,10 +712,10 @@ function armarExtras(){
   }
   // galería: fotos reales de los zapatos en la tienda
   const fotos=prods.filter(p=>p.foto).sort(()=>Math.random()-.5).slice(0,3);
-  $('gal').insertAdjacentHTML('beforeend',fotos.map((p,k)=>`<figure class="rv" style="--d:${(k%4)*.08}s"><button class="gp" data-n="${esc(p.nombre)}" aria-label="Ver ${esc(p.nombre)}"><img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy"></button><figcaption>${esc(p.nombre)}</figcaption></figure>`).join(''));
+  $('gal').insertAdjacentHTML('beforeend',fotos.map((p,k)=>`<figure class="rv" data-n="${esc(p.nombre)}" style="--d:${(k%4)*.08}s"><button class="gp" aria-label="Ver foto de ${esc(p.nombre)}"><img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy"></button><figcaption>${esc(p.nombre)}</figcaption></figure>`).join(''));
   revelar();
 }
-$('rail').onclick=$('gal').onclick=e=>{const b=e.target.closest('[data-n]');if(b)abrirProd(b.dataset.n)};
+$('rail').onclick=e=>{const b=e.target.closest('[data-n]');if(b)abrirProd(b.dataset.n)};
 $('rail-w').addEventListener('touchstart',()=>{$('rail-w').classList.add('pausa');clearTimeout(armarExtras.t)},{passive:true});
 $('rail-w').addEventListener('touchend',()=>{armarExtras.t=setTimeout(()=>$('rail-w').classList.remove('pausa'),2500)},{passive:true});
 
@@ -684,14 +732,51 @@ function cerrar(sinFoco){
   if(!sinFoco&&lastFocus)lastFocus.focus();
 }
 $('ovl').onclick=()=>cerrar();
-document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
+document.addEventListener('keydown',e=>{
+  if(!$('lb').hidden){if(e.key==='Escape')cerrarFoto();else if(e.key==='ArrowRight')pasarFoto(1);else if(e.key==='ArrowLeft')pasarFoto(-1);return}
+  if(e.key==='Escape')cerrar();
+});
+
+/* ── visor de fotos: muestra la foto completa (en las tarjetas y la galería van recortadas) ── */
+let fotosLb=[],iLb=0,focoLb=null;
+function verFotos(items,i){
+  if(!items.length)return;
+  fotosLb=items;iLb=i||0;focoLb=document.activeElement;
+  $('lb').hidden=false;document.body.classList.add('lock');pintarFoto();$('lb-x').focus();
+}
+function pintarFoto(){
+  const f=fotosLb[iLb];
+  $('lb-sc').classList.remove('z');$('lb-sc').scrollTo(0,0);
+  $('lb-img').src=f.src;$('lb-img').alt=f.alt||'';
+  $('lb-cap').textContent=f.cap||'';
+  $('lb-act').innerHTML=f.n&&byName.has(f.n)?`<button class="chip" id="lb-go">Ver tallas y precio</button>`:'';
+  if($('lb-go'))$('lb-go').onclick=()=>{const n=f.n;cerrarFoto();abrirProd(n)};
+  $('lb-p').hidden=$('lb-n').hidden=fotosLb.length<2;
+}
+function pasarFoto(d){if(fotosLb.length<2)return;iLb=(iLb+d+fotosLb.length)%fotosLb.length;pintarFoto()}
+function cerrarFoto(){$('lb').hidden=true;if(!capa)document.body.classList.remove('lock');if(focoLb)focoLb.focus()}
+$('lb-x').onclick=cerrarFoto;$('lb-p').onclick=()=>pasarFoto(-1);$('lb-n').onclick=()=>pasarFoto(1);
+$('lb-sc').onclick=e=>{
+  if(e.target!==$('lb-img')){cerrarFoto();return}
+  const sc=$('lb-sc'),r=$('lb-img').getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  sc.classList.toggle('z');
+  if(sc.classList.contains('z'))requestAnimationFrame(()=>sc.scrollTo(sc.scrollWidth*fx-sc.clientWidth/2,sc.scrollHeight*fy-sc.clientHeight/2));
+};
+// deslizar a los lados para pasar de foto (sin zoom)
+(()=>{let x0=null;const sc=$('lb-sc');
+  sc.addEventListener('touchstart',e=>{x0=e.touches.length===1&&!sc.classList.contains('z')?e.touches[0].clientX:null},{passive:true});
+  sc.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>60)pasarFoto(dx<0?1:-1);x0=null},{passive:true});
+})();
+function fotosGaleria(){return[...$('gal').querySelectorAll('figure')].map(f=>{const im=f.querySelector('img');return{src:im.currentSrc||im.src,alt:im.alt,cap:f.querySelector('figcaption')?.textContent||'',n:f.dataset.n||''}})}
+$('gal').onclick=e=>{const f=e.target.closest('figure');if(!f)return;const all=[...$('gal').querySelectorAll('figure')];verFotos(fotosGaleria(),all.indexOf(f))};
+document.querySelector('.story-ph').onclick=e=>{const im=e.currentTarget.querySelector('img');verFotos([{src:im.src,alt:im.alt,cap:'La pared · South Tennis'}],0)};
 $('sheet-x').onclick=$('d-x').onclick=$('seg-x').onclick=()=>cerrar();
 
 /* ── producto ── */
 let sel=null;
-function abrirProd(nombre){
+function abrirProd(nombre,t=null){
   const p=byName.get(nombre);if(!p)return;
-  sel={p,talla:talla!=null&&p.tallas.includes(talla)?talla:null};
+  sel={p,talla:t!=null&&p.tallas.includes(t)?t:talla!=null&&p.tallas.includes(talla)?talla:null};
   pintarProd();abrir($('sheet'));
 }
 function pintarProd(){
@@ -699,7 +784,7 @@ function pintarProd(){
   const hoy=t!=null&&p.hoy.has(t);
   const pr=t!=null?precioTalla(p,t):p.precio;
   $('pv').innerHTML=`
-    <div class="big" id="big">${p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">`:`<span class="noimg">${esc(p.nombre)}</span>`}</div>
+    <div class="big" id="big">${p.foto?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}"><span class="ver">⤢ Ver foto completa</span>`:`<span class="noimg">${esc(p.nombre)}</span>`}</div>
     <div class="det">
       <h3 id="pv-t">${esc(p.nombre)}</h3>
       <span class="gn">${genTxt(p.gen)}</span>
@@ -712,7 +797,7 @@ function pintarProd(){
       <button class="add" id="add" ${t==null?'disabled':''}>${t==null?'Elige una talla':'Agregar al carrito · '+fmt(pr)}</button>
       <a class="ghost" href="${waUrl(`Hola South Tennis, tengo una pregunta sobre ${p.nombre}${t!=null?' talla '+t:''}.`)}" target="_blank" rel="noopener">Preguntar por WhatsApp</a>
     </div>`;
-  $('big').onclick=e=>e.currentTarget.classList.toggle('z');
+  if(p.foto)$('big').onclick=()=>verFotos([{src:p.foto,alt:p.nombre,cap:p.nombre}],0);
   $('pv').querySelectorAll('.szb').forEach(b=>b.onclick=()=>{sel.talla=+b.dataset.t;pintarProd();$('pv').querySelector(`.szb[data-t="${sel.talla}"]`).focus()});
   if(t!=null)$('add').onclick=()=>{agregar(p,t);cerrar();abrirCarrito();};
 }
