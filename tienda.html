@@ -405,7 +405,7 @@ textarea.inp{min-height:70px;resize:vertical}
       <button class="chip" data-g="TODOS" aria-pressed="true">Todos</button>
       <button class="chip" data-g="DAMA" aria-pressed="false">Dama</button>
       <button class="chip" data-g="CABALLERO" aria-pressed="false">Caballero</button>
-      <button class="chip vchip" id="vtalla" aria-pressed="false" title="Ver los zapatos agrupados por talla">▦ Por talla</button>
+      <button class="chip vchip" id="vtalla" title="Cambiar cómo se organizan los zapatos">☰ Ver por modelo</button>
       <label class="sr" for="find">Buscar referencia</label>
       <input class="find" id="find" type="search" placeholder="Buscar: AF1, Samba, NB…" autocomplete="off">
     </div>
@@ -559,7 +559,7 @@ const waUrl=t=>`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 const norm=s=>String(s||'').trim().toUpperCase();
 
 let prods=[],byName=new Map(),cfg={dias_pedido:'5 a 8 días hábiles',domicilio:0,envio_nacional:0,nequi:'',bancolombia:'',titular:'',llave:''};
-let vista='modelo',genero='TODOS',talla=null,q='',loaded=false,loadErr=false;
+let vista='talla',genero='TODOS',talla=null,q='',loaded=false,loadErr=false;
 let cart=[];try{cart=JSON.parse(localStorage.getItem('st_tienda_cart')||'[]')}catch(e){cart=[]}
 const saveCart=()=>{try{localStorage.setItem('st_tienda_cart',JSON.stringify(cart))}catch(e){}};
 
@@ -672,7 +672,7 @@ function porTalla(L,list){
   L.querySelectorAll('.card').forEach((c,i)=>{c.classList.add('rv');c.style.setProperty('--d',(i%4)*.06+'s')});
   revelar(L);
 }
-function ponerVista(v){vista=v;$('vtalla').setAttribute('aria-pressed',v==='talla');render()}
+function ponerVista(v){vista=v;$('vtalla').textContent=v==='talla'?'☰ Ver por modelo':'▦ Ver por talla';render()}
 $('vtalla').onclick=()=>ponerVista(vista==='talla'?'modelo':'talla');
 document.querySelectorAll('.chip[data-g]').forEach(b=>b.onclick=()=>{genero=b.dataset.g;document.querySelectorAll('.chip[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
 $('find').oninput=e=>{q=e.target.value.trim();render()};
