@@ -58,7 +58,7 @@ td:first-child{font-weight:700}
 <body>
 
 <header class="top" style="position:relative">
-  <a class="back" href="catalogo.html" id="back">‹ CATÁLOGO</a>
+  <a class="back volver" href="tienda.html" id="back">‹ TIENDA</a>
   <div class="wm" aria-hidden="true">SOUTH</div>
   <h1>POLÍTICAS DE CAMBIO Y DEVOLUCIÓN</h1>
   <p>CALZADO SOUTH TENNIS</p>
@@ -124,17 +124,19 @@ td:first-child{font-weight:700}
   <p class="thanks">Gracias por elegirnos. South Tennis siempre se compromete a ofrecerte productos de calidad.</p>
   <div class="cta">
     <a class="btn" href="https://wa.me/573242729986?text=Hola%20South%20Tennis%2C%20tengo%20una%20pregunta%20sobre%20las%20pol%C3%ADticas%20de%20cambio%20y%20devoluci%C3%B3n" target="_blank" rel="noopener">ESCRÍBENOS POR WHATSAPP</a>
+    <a class="btn alt volver" href="tienda.html">VOLVER A LA TIENDA</a>
     <a class="btn alt" href="privacidad.html">PRIVACIDAD, DATOS Y COOKIES</a>
-    <a class="btn alt" href="catalogo.html">VOLVER AL CATÁLOGO</a>
   </div>
 </main>
 
 <div class="strip"><a href="https://instagram.com/southtennis.co" target="_blank" rel="noopener">@SOUTHTENNIS.CO</a></div>
 
 <script>
-/* si vienes del catálogo, "volver" regresa a la misma página de la revista */
-document.querySelectorAll('a[href="catalogo.html"]').forEach(a=>a.addEventListener('click',e=>{
-  if(document.referrer.includes('catalogo')&&history.length>1){e.preventDefault();history.back()}
+/* "volver" regresa a donde estabas (tienda, catálogo o privacidad); si entraste directo, va a la tienda */
+let vieneDe='';try{const r=new URL(document.referrer);if(r.origin===location.origin)vieneDe=r.pathname}catch(e){}
+if(/catalogo/.test(vieneDe))document.querySelectorAll('.volver').forEach(a=>{a.textContent=a.id==='back'?'‹ CATÁLOGO':'VOLVER AL CATÁLOGO'});
+document.querySelectorAll('.volver').forEach(a=>a.addEventListener('click',e=>{
+  if(/tienda|catalogo|privacidad/.test(vieneDe)&&history.length>1){e.preventDefault();history.back()}
 }));
 </script>
 </body>

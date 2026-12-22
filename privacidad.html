@@ -189,8 +189,9 @@ td code{font-family:var(--mono);font-size:12px;background:var(--cream);padding:1
 
 <script>
 /* "volver" regresa a donde estabas si vienes de la tienda o del catálogo */
+let vieneDe='';try{const r=new URL(document.referrer);if(r.origin===location.origin)vieneDe=r.pathname}catch(e){}
 document.querySelectorAll('a[href="tienda.html"]').forEach(a=>a.addEventListener('click',e=>{
-  if(/tienda|catalogo|politicas/.test(document.referrer)&&history.length>1){e.preventDefault();history.back()}
+  if(/tienda|catalogo|politicas/.test(vieneDe)&&history.length>1){e.preventDefault();history.back()}
 }));
 </script>
 </body>
