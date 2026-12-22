@@ -292,6 +292,10 @@ textarea.inp{min-height:70px;resize:vertical}
 .upl{border:2px dashed var(--ink);background:#fff;padding:14px;text-align:center;cursor:pointer;display:block;margin-bottom:12px}
 .upl b{font-family:var(--mono);font-size:13px}
 .upl img{max-height:180px;margin:10px auto 0;border:1.5px solid var(--ink)}
+.rep{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:8px;border-left:3px solid var(--red);padding-left:8px}
+.rep a{color:var(--ink);font-weight:700}
+footer .legal{flex-basis:100%;font-size:11.5px;line-height:1.55;color:#a9a39c;border-top:1px solid #4a4640;padding-top:12px;margin-top:4px}
+footer .legal b{color:#fff}
 .ok-dat{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;margin:4px 0 8px;cursor:pointer}
 .ok-dat input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--red);margin-top:1px}
 .ok-dat a{color:var(--ink);font-weight:700}
@@ -476,6 +480,7 @@ textarea.inp{min-height:70px;resize:vertical}
       <p><b>Bajo pedido:</b> se paga completo por transferencia y llega en <span class="dias">5 a 8 días hábiles</span>.</p>
       <p><b>Envíos nacionales:</b> se pagan por transferencia.</p>
       <p><b>Contra entrega:</b> solo en Montería, para productos con entrega inmediata.</p>
+      <p id="aviso-legal"><b>Réplicas 1.1:</b> los zapatos que vendemos <b>no son originales</b>. Son réplicas de alta calidad, pero no son iguales a los originales.</p>
       <p><a href="politicas.html" style="color:#fff;font-weight:700">Políticas de cambio y devolución →</a></p>
       <p><a href="privacidad.html" style="color:#fff;font-weight:700">Privacidad, datos y cookies →</a></p>
     </div>
@@ -487,6 +492,7 @@ textarea.inp{min-height:70px;resize:vertical}
     <img class="f-logo" src="img/logo-south-blanco.svg" alt="South Tennis" width="138" height="64" loading="lazy" style="flex-basis:100%;max-width:138px">
     <span>© <span id="year"></span> South Tennis · Montería</span>
     <span><a href="catalogo.html">Catálogo</a> · <a href="politicas.html">Cambios y devoluciones</a> · <a href="privacidad.html">Privacidad y cookies</a></span>
+    <p class="legal">Los productos de South Tennis son <b>réplicas 1.1, no originales</b>. South Tennis no tiene ninguna relación, afiliación, autorización ni patrocinio de Nike, Adidas, New Balance, Puma, Jordan, Alexander McQueen, Asics ni de ninguna otra marca. Los nombres de modelos y marcas se usan solo para describir el estilo del producto y pertenecen a sus respectivos dueños.</p>
   </div>
 </footer>
 
@@ -583,7 +589,7 @@ $('year').textContent=new Date().getFullYear();
 $('wa-fab').href=$('wa-vis').href=waUrl('Hola South Tennis, vengo de la tienda web.');
 
 // Casilla de autorización de datos (Ley 1581 de 2012), obligatoria para pedir o consultar
-const acepta=id=>`<label class="ok-dat" for="${id}"><input type="checkbox" id="${id}" ${form.acepto?'checked':''}><span>Acepto el tratamiento de mis datos según la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a> y las <a href="politicas.html" target="_blank" rel="noopener">políticas de cambio</a>.</span></label>`;
+const acepta=id=>`<label class="ok-dat" for="${id}"><input type="checkbox" id="${id}" ${(id==='f-ok'?form.acepto:form.aceptoC)?'checked':''}><span>${id==='f-ok'?'Entiendo que los productos son <b>réplicas 1.1, no originales</b>. ':''}Acepto el tratamiento de mis datos según la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a> y las <a href="politicas.html" target="_blank" rel="noopener">políticas de cambio</a>.</span></label>`;
 // Aviso de privacidad: se muestra una sola vez por dispositivo
 try{if(!localStorage.getItem('st_aviso_ok'))$('aviso').hidden=false}catch(e){}
 $('aviso-ok').onclick=()=>{$('aviso').hidden=true;try{localStorage.setItem('st_aviso_ok','1')}catch(e){}};
@@ -813,6 +819,7 @@ function pintarProd(){
       <span class="lbl2">Elige tu talla</span>
       <div class="szs">${p.tallas.map(x=>{const h=p.hoy.has(x);return`<button class="szb ${h?'hoy':'ped'}" data-t="${x}" aria-pressed="${x===t}" aria-label="Talla ${x}, ${h?'entrega hoy':'bajo pedido'}">${x}<small>${h?'HOY':'PEDIDO'}</small></button>`}).join('')}</div>
       <p class="legend"><b style="color:var(--ok)">HOY</b>: está en la tienda, te llega hoy en Montería. <b>PEDIDO</b>: lo pedimos para ti, llega en ${esc(cfg.dias_pedido)}.</p>
+      <p class="rep">Réplica 1.1 · no es un producto original. <a href="#aviso-legal" onclick="cerrar()">Más info</a></p>
       ${t!=null&&!hoy?`<p class="note">Talla ${t} <b>bajo pedido</b>: llega en ${esc(cfg.dias_pedido)} y se paga completo por transferencia al hacer el pedido.</p>`:''}
       ${t!=null&&hoy&&(p.hoy.get(t)||0)===1?`<p class="note" style="border-color:var(--yel)">¡Es el último par en talla ${t}!</p>`:''}
       <button class="add" id="add" ${t==null?'disabled':''}>${t==null?'Elige una talla':'Agregar al carrito · '+fmt(pr)}</button>
@@ -977,7 +984,7 @@ async function confirmar(){
   if(form.entrega==='Envío nacional'&&form.ciudad.length<3)return err('Escribe la ciudad y el departamento');
   if(form.entrega!=='Recoger en tienda'&&form.direccion.length<5)return err('Escribe la dirección de entrega');
   if(form.pago==='Transferencia'&&!compFile)return err('Sube la foto del comprobante de la transferencia');
-  if(!form.acepto)return err('Marca la casilla para aceptar el tratamiento de tus datos');
+  if(!form.acepto)return err('Marca la casilla: réplicas 1.1 y tratamiento de datos');
   enviando=true;pintarDrawer();
   try{
     let comprobante=null;
@@ -1042,7 +1049,7 @@ function pintarConsulta(){
     <button class="add" id="c-go" ${cons.enviando?'disabled':''}>${cons.enviando?'Enviando…':'Enviar consulta'}</button>`;
   const leer=()=>{cons.talla=$('c-tal').value;cons.ref=$('c-ref').value.trim();cons.notas=$('c-not').value.trim();form.cliente=$('c-nom').value.trim();form.telefono=$('c-tel').value.trim();};
   $('c-foto').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;leer();toast('Procesando foto…');cons.foto=await reducir(f);if(cons.url)URL.revokeObjectURL(cons.url);cons.url=URL.createObjectURL(cons.foto);pintarConsulta()};
-  $('c-ok').onchange=e=>{form.acepto=e.target.checked};
+  $('c-ok').onchange=e=>{form.aceptoC=e.target.checked};
   $('c-go').onclick=()=>{leer();enviarConsulta()};
 }
 async function enviarConsulta(){
@@ -1053,7 +1060,7 @@ async function enviarConsulta(){
   if(!cons.talla)return err('Elige tu talla');
   if(form.cliente.length<3)return err('Escribe tu nombre');
   if(!/^3\d{9}$/.test(tel))return err('Escribe tu celular de 10 dígitos');
-  if(!form.acepto)return err('Marca la casilla para aceptar el tratamiento de tus datos');
+  if(!form.aceptoC)return err('Marca la casilla para aceptar el tratamiento de tus datos');
   cons.enviando=true;pintarConsulta();
   try{
     const d=new Date();
