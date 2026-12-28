@@ -1,3 +1,4 @@
+-- ⚠ Si vuelves a correr este archivo, corre enseguida arreglos_2_despues.sql: este deja los permisos viejos (sin separar vendedor y administrador).
 -- ════════════════════════════════════════════════════════════════════
 -- South Tennis — Consultas bajo pedido desde la tienda web
 --

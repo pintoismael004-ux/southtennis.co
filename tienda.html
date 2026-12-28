@@ -628,7 +628,7 @@ footer .legal b{color:#fff}
 <script>
 /* ════════════════════════════════════════════════════════════════════
    South Tennis — tienda web
-   · Lee el inventario público (mismas columnas que catalogo.html) y las bodegas aliadas.
+   · Lee el inventario con la función catalogo_publico() (igual que catalogo.html) y las bodegas aliadas.
    · Los datos de pago, el costo de envío y los días del bajo pedido vienen de tienda_config
      (se editan en el sistema → Pedidos web).
    · El pedido se guarda con la función crear_pedido_web (supabase/tienda.sql), que toma los precios
@@ -670,7 +670,8 @@ async function cargar(){
   loadErr=false;
   try{
     const[ri,ra,rc,rn]=await Promise.all([
-      fetch(`${SB}/rest/v1/inventario?select=id,nombre,talla,genero,cant,precio,foto_url&order=nombre,talla`,{headers:H}),
+      // cant: 0 agotado · 1 último par · 2 hay más de uno (la cantidad real no se publica, ver catalogo_publico en Supabase)
+      fetch(`${SB}/rest/v1/rpc/catalogo_publico`,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:'{}'}),
       fetch(`${SB}/rest/v1/aliados?select=id,nombre,talla,genero,foto_url&order=nombre,talla`,{headers:H}).catch(()=>null),
       fetch(`${SB}/rest/v1/tienda_config?select=*&limit=1`,{headers:H}).catch(()=>null),
       fetch(`${SB}/rest/v1/novedades?select=id,grupo,nombre,tallas,foto,vence&order=created_at.desc,id.asc&limit=300`,{headers:H}).catch(()=>null),
@@ -955,7 +956,7 @@ function tipoDe(p,t){return p.hoy.has(t)?'inmediata':'pedido'}
 function maxDe(it){const p=byName.get(it.nombre);return it.tipo==='inmediata'&&p?Math.max(1,Math.min(3,p.hoy.get(it.talla)||1)):3}
 function agregar(p,t){
   const k=keyOf(p.nombre,t);const ex=cart.find(c=>c.k===k);
-  if(ex){if(ex.qty<maxDe(ex))ex.qty++;else toast('No hay más pares en esa talla');}
+  if(ex){if(ex.qty<maxDe(ex))ex.qty++;else toast('¿Más pares en esa talla? Escríbenos por WhatsApp');}
   else cart.push({k,nombre:p.nombre,talla:t,qty:1,tipo:tipoDe(p,t),precio:precioTalla(p,t),foto:p.foto||''});
   saveCart();renderCartCount();toast('Agregado al carrito');
 }

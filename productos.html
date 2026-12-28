@@ -345,7 +345,8 @@ $('login-f').addEventListener('submit',async e=>{
 $('out').onclick=()=>{Sesion.salir();showLogin()};
 Sesion.alExpirar=()=>showLogin('Tu sesión venció. Ingresa de nuevo.');
 const s0=Sesion.cargar();
-if(s0&&s0.permiso==='administrador')enter();
+if(s0&&s0.permiso==='administrador'){enter();Sesion.refrescarPerfil().then(s=>{if(!s||s.permiso!=='administrador')showLogin('Solo el administrador puede editar productos.')});}
+Sesion.vigilar(()=>showLogin('Se cerró la sesión por inactividad.'));
 </script>
 </body>
 </html>

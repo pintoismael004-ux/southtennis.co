@@ -1,0 +1,3 @@
+# Cuando southtennis.co esté comprado y conectado en Netlify, quita el "# " de la línea de abajo:
+# así los enlaces viejos siguen llegando a la dirección nueva.
+# https://delightful-tarsier-2a2345.netlify.app/* https://southtennis.co/:splat 301!

@@ -1,3 +1,11 @@
+-- ⛔ REEMPLAZADO por arreglos_2_despues.sql (27/12/2026). No volver a correr: abre el inventario a cualquiera
+--    y le da al vendedor los mismos permisos del administrador. Este bloque lo detiene.
+do $$ begin
+  if to_regclass('public.equipo') is not null then
+    raise exception 'seguridad.sql fue reemplazado por arreglos_2_despues.sql. No se cambió nada.';
+  end if;
+end $$;
+
 -- ════════════════════════════════════════════════════════════════════
 -- South Tennis — permisos de la base de datos
 --

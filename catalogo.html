@@ -396,8 +396,8 @@ function conAliados(data,ali){
 /* ── datos ── */
 async function cargar(){
   try{
-    // solo columnas públicas: el precio de compra (pc) no es visible para los clientes
-    const r=await fetch(`${SB}/rest/v1/inventario?select=id,nombre,talla,genero,cant,precio,foto_url&order=nombre,talla`,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+    // función pública: sin precio de compra ni cantidades (cant: 0 agotado · 1 último par · 2 hay más de uno)
+    const r=await fetch(`${SB}/rest/v1/rpc/catalogo_publico`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:'{}'});
     if(!r.ok)throw new Error(r.status);
     // bodegas aliadas: Supabase solo entrega lo activo y confirmado, sin costo ni nombre de bodega
     const ra=await fetch(`${SB}/rest/v1/aliados?select=id,nombre,talla,genero,foto_url&order=nombre,talla`,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).catch(()=>null);
@@ -453,7 +453,7 @@ function card(g,out){
     cols=`<div class="gcols">`+gens.map(gen=>{
       const sz=g.rows.filter(r=>(r.genero||'MIXTO')===gen&&r.cant>0).sort((a,b)=>a.talla-b.talla);
       return`<div><div class="ghead">${esc(gen)}</div>`+(sz.length
-        ?`<ul class="sizes">`+sz.map(r=>`<li><button class="sz${r.cant===1&&!r.aliado?' last':''}" data-id="${r.id}" title="${r.aliado?'Disponible':r.cant===1?'Último par':r.cant+' disponibles'}" aria-label="Agregar talla ${r.talla} ${esc(gen.toLowerCase())} al pedido">${r.talla}</button></li>`).join('')+`</ul>`
+        ?`<ul class="sizes">`+sz.map(r=>`<li><button class="sz${r.cant===1&&!r.aliado?' last':''}" data-id="${r.id}" title="${r.aliado?'Disponible':r.cant===1?'Último par':'Disponible'}" aria-label="Agregar talla ${r.talla} ${esc(gen.toLowerCase())} al pedido">${r.talla}</button></li>`).join('')+`</ul>`
         :`<span class="na">AGOTADO</span>`)+`</div>`;
     }).join('')+`</div>`;
   }
@@ -523,10 +523,11 @@ function syncCart(){
   cart=cart.map(c=>{const r=byId.get(c.id);return r&&r.cant>0?{...c,nombre:r.nombre,talla:r.talla,genero:r.genero||'',precio:effPrice(r),max:r.cant,qty:Math.min(c.qty,r.cant)}:null}).filter(Boolean);
   save();renderCart();
 }
+const masPares=(max,talla)=>max===1?`Solo hay 1 en talla ${talla}`:`¿Más pares en talla ${talla}? Escríbenos por WhatsApp`;
 function addToCart(id){
   const r=byId.get(id);if(!r||r.cant<1)return;
   const it=cart.find(c=>c.id===id);
-  if(it){if(it.qty>=r.cant){toast(`Solo hay ${r.cant} en talla ${r.talla}`);return}it.qty++}
+  if(it){if(it.qty>=r.cant){toast(masPares(r.cant,r.talla));return}it.qty++}
   else cart.push({id,nombre:r.nombre,talla:r.talla,genero:r.genero||'',precio:effPrice(r),max:r.cant,qty:1});
   save();renderCart();toast(`Agregado: ${r.nombre} · talla ${r.talla}`);
 }
@@ -544,7 +545,7 @@ document.addEventListener('click',e=>{
   const sz=e.target.closest('.sz');if(sz){addToCart(+sz.dataset.id);return}
   const b=e.target.closest('[data-a]');if(!b)return;
   const id=+b.dataset.id,it=cart.find(c=>c.id===id);if(!it)return;
-  if(b.dataset.a==='inc'){if(it.qty<it.max)it.qty++;else toast(`Solo hay ${it.max} en talla ${it.talla}`)}
+  if(b.dataset.a==='inc'){if(it.qty<it.max)it.qty++;else toast(masPares(it.max,it.talla))}
   else if(b.dataset.a==='dec'){it.qty--;if(it.qty<1)cart=cart.filter(c=>c.id!==id)}
   else cart=cart.filter(c=>c.id!==id);
   save();renderCart();
