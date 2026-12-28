@@ -286,6 +286,9 @@ textarea.inp{min-height:70px;resize:vertical}
 .bank{border:2px solid var(--ink);background:#fff;padding:12px;margin:4px 0 12px}
 .bank .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .bank .r:last-child{border-bottom:0}
+.bank .qr{text-align:center;padding:10px 0;border-bottom:1px dashed var(--line);font-size:12px;color:var(--mute)}
+.bank .qr img{display:block;margin:0 auto 6px;border-radius:8px}
+.bank .qr a{color:inherit;font-weight:700}
 .bank .r span{font-size:12px;color:var(--mute)}
 .bank .r b{font-family:var(--mono);font-size:14px}
 .copy{font-family:var(--mono);font-size:11px;font-weight:700;border:1.5px solid var(--ink);padding:4px 8px;background:var(--cream)}
@@ -650,6 +653,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const waUrl=t=>`https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 const norm=s=>String(s||'').trim().toUpperCase();
 
+const QR_LLAVE='3008221070';   // llave a la que paga img/qr-pago.jpg. Si cambias el QR, cambia este número
 let prods=[],byName=new Map(),cfg={dias_pedido:'5 a 8 días hábiles',domicilio:0,envio_nacional:0,nequi:'',bancolombia:'',titular:'',llave:''};
 let vista='talla',genero='TODOS',talla=null,q='',loaded=false,loadErr=false;
 let cart=[];try{cart=JSON.parse(localStorage.getItem('st_tienda_cart')||'[]')}catch(e){cart=[]}
@@ -1019,6 +1023,8 @@ function pintarDrawer(){
     const pp=pagoPermitido();if(!pp.ce)form.pago='Transferencia';
     const env=envioDe(form.entrega),total=subtotal()+env;
     const costo=(e)=>{const v=envioDe(e);return e==='Recoger en tienda'?'Gratis':v?fmt(v):(e==='Envío nacional'?'Flete al recibir':'Gratis')};
+    // El QR es una imagen fija: solo sale si la llave (o el Nequi) guardada en el sistema es la misma del QR
+    const conQr=[cfg.llave,cfg.nequi].some(x=>String(x||'').replace(/\D/g,'').slice(-10)===QR_LLAVE);
     const bancos=[['Nequi',cfg.nequi],['Bancolombia',cfg.bancolombia],['Llave',cfg.llave],['Titular',cfg.titular]].filter(x=>x[1]);
     B.innerHTML=`
       <fieldset><legend>Tus datos</legend>
@@ -1040,6 +1046,7 @@ function pintarDrawer(){
         <label class="opt ${pp.ce?'':'dis'}"><input type="radio" name="pag" value="Contra entrega" ${form.pago==='Contra entrega'?'checked':''} ${pp.ce?'':'disabled'}><div><b>Contra entrega</b><span>${pp.ce?'Pagas en efectivo al recibir o al recoger.':esc(pp.why)}</span></div></label>
         ${form.pago==='Transferencia'?`
           <div class="bank">${bancos.length?bancos.map(([k,v])=>`<div class="r"><div><span>${k}</span><br><b>${esc(v)}</b></div>${k!=='Titular'?`<button class="copy" data-c="${esc(v)}">Copiar</button>`:''}</div>`).join(''):`<div class="r"><div><span>Datos de pago</span><br><b style="font-family:var(--txt);font-size:13px">Escríbenos por WhatsApp y te los enviamos.</b></div></div>`}
+            ${conQr?`<div class="qr"><img src="img/qr-pago.jpg" alt="Código QR para pagar a South Tennis" width="180" height="180"><span>Escanéalo con la app de tu banco. Si estás en el celular, copia la llave o <a href="img/qr-pago.jpg" download="qr-south-tennis.jpg">guarda el QR</a>.</span></div>`:''}
             <div class="r"><div><span>Valor a transferir</span><br><b style="font-size:18px">${fmt(total)}</b></div><button class="copy" data-c="${total}">Copiar</button></div></div>
           <label class="upl" for="f-comp"><b>${compFile?'✓ Comprobante listo · tocar para cambiar':'📎 Subir foto del comprobante'}</b>${compUrl?`<img src="${compUrl}" alt="Comprobante">`:''}</label>
           <input type="file" id="f-comp" accept="image/*" class="sr">`:''}
